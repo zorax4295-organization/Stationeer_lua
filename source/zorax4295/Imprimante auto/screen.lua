@@ -68,6 +68,11 @@ local url = {
 local addElement
 local printerCoreName = "Server Imprimante CPU 1" --Nom de l'IC Housing de la puce de la printer
 local totalQuantity = 0
+local printerName = {
+    autolathe = "Autolathe",
+    electronics = "Électronics Printer",
+    hydraulic = "Hydraulic Pipe Bender",
+}
 
 
 -----------------------------------------------------
@@ -110,7 +115,7 @@ local element = {
     title = ui.main.surface:element({
         id = "label_title", type = "label",
         rect = { unit = "px", x = 18, y = 18, w = 425, h = 24 },
-        props = { text = "Imprimante Automatique -> Électronic Printer", z_index = 0 },
+        props = { text = printerName.autolathe, z_index = 0 },
         style = {
             font_size = 20,
             color = "#FFFFFF",
