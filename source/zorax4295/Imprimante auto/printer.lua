@@ -1,3 +1,6 @@
+--Rajouter le fait de tester si l'imprimante a les ressource necessaire pour crafter gerer la state EMPTY quoi
+
+
 -------------------------------
 -- Configuration
 -------------------------------
