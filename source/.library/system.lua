@@ -49,9 +49,6 @@ end
 
 
 
-
-
-
 --Écriture protéger d'une valeur sur un appareil avec gestion d'erreur
 ---@param device integer
 ---@param logicType LogicType
@@ -283,7 +280,7 @@ function system.utils.inRangeMarge(target, margin, value)
     return false
 end
 
---Condition pour tester si une valeur se trouve plus ou moin dans une plage d'angle par rapport a une cible
+--Fonction pour tester si une valeur se trouve plus ou moin dans une plage d'angle par rapport a une cible
 ---@param target number
 ---@param margin number
 ---@param value number | NaN
@@ -311,7 +308,17 @@ function system.utils.inRangeAngle(target, margin, value)
     return false
 end
 
-
+--Fonction pour tester si l'appareil existe
+---@param Device integer
+---@param LogicType LogicType
+---@return boolean
+function system.utils.try (Device,LogicType)
+    local reponse = ic.read(Device,LogicType)
+    if reponse == nil then
+        return false
+    end
+    return true
+end
 
 
 

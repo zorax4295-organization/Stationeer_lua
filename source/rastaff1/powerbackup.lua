@@ -32,9 +32,17 @@ local stateAction = {
     [stateName.STANDBY] = {
 
         enter = function ()
-            system.safe.write(sortie_0,LT.On,1,"sortie_0")
-            system.safe.write(sortie_1,LT.On,1,"sortie_1")
-            system.safe.write(sortie_2,LT.On,1,"sortie_2")
+            if system.utils.try(sortie_0,LT.On)then
+                system.safe.write(sortie_0,LT.On,1,"sortie_0")
+            end
+
+            if system.utils.try(sortie_1,LT.On)then
+                system.safe.write(sortie_1,LT.On,1,"sortie_1")
+            end
+
+            if system.utils.try(sortie_2,LT.On)then
+                system.safe.write(sortie_2,LT.On,1,"sortie_2")
+            end
         end,
 
         tick = function()
@@ -49,9 +57,18 @@ local stateAction = {
 
     [stateName.PRIORITY_1] = {
         enter = function ()
-            system.safe.write(sortie_0,LT.On,0,"sortie_0")
-            system.safe.write(sortie_1,LT.On,1,"sortie_1")
-            system.safe.write(sortie_2,LT.On,1,"sortie_2")
+            if system.utils.try(sortie_0,LT.On)then
+                system.safe.write(sortie_0,LT.On,0,"sortie_0")
+
+            end
+
+            if system.utils.try(sortie_1,LT.On)then
+                system.safe.write(sortie_1,LT.On,1,"sortie_1")
+            end
+
+            if system.utils.try(sortie_2,LT.On)then
+                system.safe.write(sortie_2,LT.On,1,"sortie_2")
+            end
         end,
         tick = function ()
             if bat<=30 then
@@ -65,9 +82,17 @@ local stateAction = {
 
     [stateName.PRIORITY_2] = {
         enter = function ()
-            system.safe.write(sortie_0,LT.On,0,"sortie_0")
-            system.safe.write(sortie_1,LT.On,0,"sortie_1")
-            system.safe.write(sortie_2,LT.On,1,"sortie_2")
+            if system.utils.try(sortie_0,LT.On)then
+                system.safe.write(sortie_0,LT.On,0,"sortie_0")
+            end
+
+            if system.utils.try(sortie_1,LT.On)then
+                system.safe.write(sortie_1,LT.On,0,"sortie_1")
+            end
+
+            if system.utils.try(sortie_2,LT.On)then
+                system.safe.write(sortie_2,LT.On,1,"sortie_2")
+            end
         end,
 
         tick = function ()
@@ -83,7 +108,7 @@ local stateAction = {
 
 
 --Contient l'étape actuelle de la state machine
-local currentState = stateName.St
+local currentState = stateName.STANDBY
 
 --Permet de changer la state machine d'étape
 local function transition(newState)
@@ -112,6 +137,21 @@ local function transition(newState)
     print(system.log.time() .. "h " .. system.log.level("debug") .. " : ÉTAT actuel : " .. system.utils.color("Yellow", newState))
 end
 
+----------------------------
+-- Init du système
+----------------------------
+
+--Execute une première fois la fonction enter de l'étape initial
+if stateAction[currentState].enter then
+    stateAction[currentState].enter()
+else
+    print(system.log.time() .. "h " .. system.log.level("warn") .. " : la fonction " ..
+        system.utils.color("Yellow", "enter") ..
+        "de la state" ..
+        currentState ..
+        "n'existe pas !"
+    )
+end
 
 while true do
 
