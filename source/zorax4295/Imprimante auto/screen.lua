@@ -47,10 +47,10 @@ ui.main.set()
 -----------------------------------------------------
 
 local url = {
-    stateDone = "",
-    stateStop = "",
-    stateRun = "",
-    stateEmpty = "",
+    stateDone = "https://raw.githubusercontent.com/zorax4295-organization/Stationeer_lua/refs/heads/zorax4295/printer/source/zorax4295/Imprimante%20auto/image/state_done.png",
+    stateStop = "https://raw.githubusercontent.com/zorax4295-organization/Stationeer_lua/refs/heads/zorax4295/printer/source/zorax4295/Imprimante%20auto/image/state_stop.png",
+    stateRun = "https://raw.githubusercontent.com/zorax4295-organization/Stationeer_lua/refs/heads/zorax4295/printer/source/zorax4295/Imprimante%20auto/image/state_run.png",
+    stateEmpty = "https://raw.githubusercontent.com/zorax4295-organization/Stationeer_lua/refs/heads/zorax4295/printer/source/zorax4295/Imprimante%20auto/image/state_empty.png",
 }
 
 
@@ -58,13 +58,182 @@ local url = {
 -- Construction des ui
 -----------------------------------------------------
 
+--Permet l'imbriquation d'elements dans des container
+local container = {
+    progress = ui.main.surface:element({
+        id = "container_main_progress", type = "panel",
+        rect = { unit = "px", x = 15, y = 358, w = w, h = 35 },
+        style = { bg = "#00000000" }
+    }),
+    liste = ui.main.surface:element({
+        id = "container_main_list", type = "panel",
+        rect = { unit = "px", x = 15, y = 111, w = 290, h = 200 },
+        style = { bg = "#00000000" }
+    }),
+}
+--Contien des sous container imbriqué dans des container
+local subContainer = {
+    list = {
+        entete = container.liste:element({
+            id = "container_main_list_entete", type = "panel",
+            rect = { unit = "px", x = 0, y = 0, w = 290, h = 25 },
+            style = { bg = "#00000000" }
+        }),
+    }
+}
+
 local element = {
     background = ui.main.surface:element({
         id = "background", type = "panel",
         rect = { unit = "px", x = 0, y = 0, w = w, h = h },
         props = { z_index = 0 },
         style = {
-            bg = "#FFFFFF",
+            bg = "#0F1523",
         },
     }),
+    title = ui.main.surface:element({
+        id = "label_title", type = "label",
+        rect = { unit = "px", x = 18, y = 18, w = 425, h = 24 },
+        props = { text = "Imprimante Automatique -> Électronic Printer", z_index = 0 },
+        style = {
+            font_size = 20,
+            color = "#FFFFFF",
+            align = "center",
+        },
+    }),
+    line_title = ui.main.surface:element({
+        id = "line_title", type = "line",
+        props = {
+            x1 = 0, y1 = 50,
+            x2 = 460, y2 = 50,
+            z_index = 0,
+        },
+        style = {
+            color = "#FFFFFF", --Arc color
+            thickness = 2, --Épaisseur en pixels (2 par défaut)
+        },
+    }),
+    state = ui.main.surface:element({
+        id = "state", type = "image",
+        rect = { unit = "px", x = 15, y = 58, w = 431, h = 43 },
+        props = { url = url.stateStop},
+    }),
+    button_delete_element = ui.main.surface:element({
+        id = "button_delete_element", type = "button",
+        rect = { unit = "px", x = 325, y = 141, w = 114, h = 140 },
+        props = { text = "Supprimer", z_index = 0 },
+        style = { bg = "#893C47", text = "#FFFFFF", font_size = 16 },
+        on_click = function(playerName)
+        end
+    }),
+    button_add_element = ui.main.surface:element({
+        id = "button_add_element", type = "button",
+        rect = { unit = "px", x = 15, y = 318, w = 430, h = 34 },
+        props = { text = "Ajouter un élément", z_index = 0 },
+        style = { bg = "#4565A8", text = "#FFFFFF", font_size = 16 },
+        on_click = function(playerName)
+        end
+    }),
+    button_action = ui.main.surface:element({
+        id = "button_action", type = "button",
+        rect = { unit = "px", x = 15, y = 397, w = 430, h = 34 },
+        props = { text = "Lancer l’impression", z_index = 0 },
+        style = { bg = "#178620", text = "#FFFFFF", font_size = 16 },
+        on_click = function(playerName)
+        end
+    }),
+    progress = {
+        label_quantity = container.progress:element({
+            id = "label_quantity", type = "label",
+            rect = { unit = "px", x = 0, y = 0, w = 119, h = 14 },
+            props = { text = "Restant 1000/1000", z_index = 0 },
+            style = {
+                font_size = 12,
+                color = "#FFFFFF",
+                align = "left",
+            },
+        }),
+        label_progress = container.progress:element({
+            id = "label_progress", type = "label",
+            rect = { unit = "px", x = 316, y = 0, w = 114, h = 14 },
+            props = { text = "Progression : 100%", z_index = 0 },
+            style = {
+                font_size = 12,
+                color = "#FFFFFF",
+                align = "left",
+            },
+        }),
+        progress_bar = container.progress:element({
+            id = "progress_bar", type = "progress",
+            rect = { unit = "px", x = 0, y = 14, w = 430, h = 21 },
+            props = { value = 30, min = 0, max = 100, direction = "left", z_index = 0 },
+            style = {
+                bg = "#1E293B", -- Couleur d’arrière-plan du suivi
+                fill = "#22C55E", -- Couleur de remplissage de base
+                color_stops = {
+                    { 0.5, "#EAB308" }, -- yellow from 50%
+                    { 0.8, "#EF4444" }, -- red from 80%
+                },
+            },
+        })
+    },
+    liste = {
+        list_background = container.liste:element({
+            id = "list_background", type = "panel",
+            rect = { unit = "px", x = 0, y = 0, w = 290, h = 200 },
+            props = { z_index = 0 },
+            style = {
+                bg = "#1F3055",
+            },
+        }),
+
+        entete = {
+            label_list_object = subContainer.list.entete:element({
+                id = "label_list_object", type = "label",
+                rect = { unit = "px", x = 0, y = 0, w = 45, h = 25 },
+                props = { text = "Objet", z_index = 0 },
+                style = {
+                    font_size = 12,
+                    color = "#FFFFFF",
+                    align = "center",
+                },
+            }),
+            label_list_quantity = subContainer.list.entete:element({
+                id = "label_list_quantity", type = "label",
+                rect = { unit = "px", x = 231, y = 0, w = 59, h = 25 },
+                props = { text = "Quantity", z_index = 0 },
+                style = {
+                    font_size = 12,
+                    color = "#FFFFFF",
+                    align = "center",
+                },
+            }),
+            line_list_entete = subContainer.list.entete:element({
+                id = "line_list_entete", type = "line",
+                props = {
+                    x1 = 15, y1 = 136,
+                    x2 = 305, y2 = 136,
+                    z_index = 1,
+                },
+                style = {
+                    color = "#FFFFFF", --Arc color
+                    thickness = 2, --Épaisseur en pixels (2 par défaut)
+                },
+            }),
+            list_scroll_view = container.liste:element({
+                id = "list_scroll_view", type = "scrollview",
+                rect = { unit = "px", x = 0, y = 25, w = 290, h = 175 },
+                props = {
+                    content_height = "500" --Hauteur totale du contenu déroulable en pixels (par défaut 500)
+                },
+                style = {
+                    bg = "#FF60E99B",
+                    scrollbar_bg = "#1E293B", --Couleur de la piste de la barre de défilement
+                    scrollbar_handle = "#475569", --Couleur de la poignée de la barre de défilement
+                    scroll_speed = "30", --Sensibilité au défilement (par défaut 20)
+                    padding_bottom = 20, --Rembourrage supplémentaire en bas du contenu (par défaut 20)
+                },
+            }),
+        },
+    },
 }
