@@ -247,7 +247,7 @@
 			"    end",
 			"    ${0}",
 			"end",
-			"ic.net.subscribe(${1:sujet}, ${2:\"handler\"})",
+			"ic.net.subscribe(${1:sujet}, ${2:handler})",
 		],
 	},
 	"ic.net.unsubscribe": {

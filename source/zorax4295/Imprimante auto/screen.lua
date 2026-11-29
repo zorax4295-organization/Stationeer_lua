@@ -9,6 +9,8 @@
 -- "printer/request/add" 	           Demander l'ajout d'un élément
 -- "printer/event/element_added"       Renvoie le prefabName ainssi que la quantité de l'élement ajouter
 -- Payload renvoyer : { recipeHash = recipeHash, quantity = quantity }
+
+-- "printer/event/element_total_quantity"       Renvoie la quantité total d'objet à crafter ainssi que son décompte lors du craft
 ------------------------------------------------------------------------------------------------
 
 
@@ -58,6 +60,7 @@ local url = {
 }
 local addElement
 local printerCoreName = "Server Imprimante CPU 1" --Nom de l'IC Housing de la puce de la printer
+local totalQuantity = 0
 
 
 -----------------------------------------------------
@@ -139,7 +142,6 @@ local element = {
         style = { bg = "#4565A8", text = "#FFFFFF", font_size = 16 },
         on_click = function(playerName)
             ic.net.send(printerCoreName, "printer/request/add", true) -- Demander l'ajout d'un élément
-            print(system.log.time() .. "h " .. system.log.level("debug") .. " : Message " .. system.utils.color("Red", "printer/request/add") .. " Envoyer")
         end
     }),
     button_action = ui.main.surface:element({
@@ -154,7 +156,7 @@ local element = {
         label_quantity = container.progress:element({
             id = "label_quantity", type = "label",
             rect = { unit = "px", x = 0, y = 0, w = 119, h = 14 },
-            props = { text = "Restant 1000/1000", z_index = 0 },
+            props = { text = "Restant 0/1000", z_index = 0 },
             style = {
                 font_size = 12,
                 color = "#FFFFFF",
@@ -333,6 +335,15 @@ local function element_added(sujet, payload, fromId, fromName, isRetained)
         return
     end
     addElement(payload.recipeHash, payload.quantity)
-    print(system.log.time() .. "h " .. system.log.level("debug") .. " : Message " .. system.utils.color("Red", "printer/event/element_added") .. " Reçus")
 end
 ic.net.subscribe("printer/event/element_added", element_added)
+
+local function update_element_total_quantity(sujet, payload, fromId, fromName, isRetained)
+    if type(totalQuantity) ~= "number" then
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : Le payload du message réseaux [" .. system.utils.color("Yellow", sujet) .. "] n'est pas de type number")
+        return
+    end
+    totalQuantity = payload
+    element.progress.label_quantity:set_props({ text = "Restant " .. totalQuantity .. "/" .. totalQuantity })
+end
+ic.net.subscribe("printer/event/element_total_quantity", update_element_total_quantity)

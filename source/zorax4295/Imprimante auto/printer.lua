@@ -42,6 +42,7 @@ local state = {
 }
 --Liste les élément dans la liste de craft de la printer
 local listElementCraft = {}
+local totalQuantity = 0 --Quantité total d'objet dans la liste
 
 -------------------------------
 -- STATE MACHINE
@@ -110,14 +111,19 @@ local function add(fromId, fromName, payload)
     local recipeHashName = prefab_name(recipeHash)
     local quantity = system.safe.readId(logicNumPadId, LT.Setting, "Logic Num Pad Enter quantity Autolathe")
     table.insert(listElementCraft, { recipeHash = recipeHashName, quantity = quantity})
+    totalQuantity = 0
+    for index, value in ipairs(listElementCraft) do --Calcule de la quantité total d'objet dans la liste
+        totalQuantity = value.quantity + totalQuantity
+    end
 
     ic.net.publish("printer/event/element_added", { recipeHash = recipeHashName, quantity = quantity }, {
         retain = false, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
         ttl = 0, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
     })
-    print(system.log.time() .. "h " .. system.log.level("info") .. " : Valeur recipeHashName : " .. system.utils.color("Yellow", tostring(recipeHashName)))
-    print(system.log.time() .. "h " .. system.log.level("debug") .. " : Message " .. system.utils.color("Red", "printer/event/element_added") .. " Envoyer")
-    print(system.log.time() .. "h " .. system.log.level("debug") .. " : Message " .. system.utils.color("Red", "printer/request/add") .. " Reçus")
+    ic.net.publish("printer/event/element_total_quantity", totalQuantity, {
+        retain = false, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
+        ttl = 0, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
+    })
 end
 ic.net.listen("printer/request/add", add)
 
