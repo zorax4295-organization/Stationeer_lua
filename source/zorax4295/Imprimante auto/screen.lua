@@ -15,11 +15,13 @@
 -- Payload renvoyer : { recipeHash = recipeHash, quantity = quantity }
 
 -- "printer/event/element_total_quantity"       Renvoie la quantité total d'objet à crafter ainssi que son décompte lors du craft
+-- "printer/event/element_quantity_restante"    Renvoie la quantité restante d'objet a crafter lorsque l'imprimante est en run
 -- "printer/event/state_changed"                Renvoie le currentState du programme maitre
 -- "printer/event/updateActionButton"           Retour du programme maitre pour actualiser le bouton action
 ------------------------------------------------------------------------------------------------
 -------------------------------------A rajouter----------------------------------------------
---Empecher l'ajout d'un element dans le bouton add element lorsque l'on ne se trouve pas dans le state "STOP"
+--Ajouter un popup qui grise tout l'ecran et indique "Imprimante en cours d'utilisation manuel"
+--Se popup n'a aucun bouton et se retire une fois l'imprimante arrêter
 
 
 
@@ -166,7 +168,9 @@ local element = {
         props = { text = "Ajouter un élément", z_index = 0 },
         style = { bg = "#4565A8", text = "#FFFFFF", font_size = 16 },
         on_click = function(playerName)
-            ic.net.send(printerChipCoreName, "printer/request/add", true) -- Demander l'ajout d'un élément
+            if currentState == state.stop then
+                ic.net.send(printerChipCoreName, "printer/request/add", true) -- Demander l'ajout d'un élément
+            end
         end
     }),
     button_action = ui.main.surface:element({
@@ -363,10 +367,7 @@ local function removeElement()
 
     table.remove(element.list.scrollView.tableau, nIndexInTableau)
 end
----@param action "stop" | "start"
-local function updateActionButton(action)
-    
-end
+
 
 ----------------------------
 -- Définition des functions réseaux
@@ -391,7 +392,7 @@ end
 ic.net.subscribe("printer/event/element_removed", element_removed)
 
 local function update_element_total_quantity(sujet, payload, fromId, fromName, isRetained)
-    if type(totalQuantity) ~= "number" then
+    if type(payload) ~= "number" then
         print(system.log.time() .. "h " .. system.log.level("warn") .. " : Le payload du message réseaux [" .. system.utils.color("Yellow", sujet) .. "] n'est pas de type number")
         return
     end
@@ -399,6 +400,15 @@ local function update_element_total_quantity(sujet, payload, fromId, fromName, i
     element.progress.label_quantity:set_props({ text = "Restant " .. totalQuantity .. "/" .. totalQuantity })
 end
 ic.net.subscribe("printer/event/element_total_quantity", update_element_total_quantity)
+local function update_element_quantityRestante(sujet, payload, fromId, fromName, isRetained)
+    if type(payload) ~= "number" then
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : Le payload du message réseaux [" .. system.utils.color("Yellow", sujet) .. "] n'est pas de type number")
+        return
+    end
+    local quantity = payload
+    element.progress.label_quantity:set_props({ text = "Restant " .. quantity .. "/" .. totalQuantity })
+end
+ic.net.subscribe("printer/event/element_quantity_restante", update_element_quantityRestante)
 local function update_state(sujet, payload, fromId, fromName, isRetained)
     if type(payload) ~= "string" then
         print(system.log.time() .. "h " .. system.log.level("warn") .. " : Le payload du message réseaux [" .. system.utils.color("Yellow", sujet) .. "] n'est pas de type string")

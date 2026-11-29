@@ -17,7 +17,14 @@ local displayId = {
     quantity = ic.find("Display quantity Autolathe"),
     progress = ic.find("Display progress Autolathe")
 }
-local printerName = "Autolathe"
+--Liste tout les nom d'imprimante
+local printerNameList = {
+    autolathe = "Autolathe",
+    electronics = "Électronics Printer",
+    hydraulic = "Hydraulic Pipe Bender",
+}
+--Nom de l'imprimante choisie
+local printerName = printerNameList.autolathe
 local printerId = ic.find(printerName)
 local stackerId = ic.find("Stacker Autolathe")
 local logicNumPadId = ic.find("Enter quantity Autolathe")
@@ -38,7 +45,9 @@ local state = {
     done = "DONE",
     empty = "EMPTY",
 }
---Liste les élément dans la liste de craft de la printer
+--Liste les élément dans la liste de craft de la printer 
+--
+--Structure { recipeHash: string|nil, quantity: number }
 local listElementCraft = {}
 local totalQuantity = 0 --Quantité total d'objet dans la liste
 
@@ -93,6 +102,19 @@ local stateMachine = {
             if bpStopIsActivate then
                 system.safe.writeId(bpStop, LT.Open, 0, "Button stop")
                 return state.stop
+            end
+
+            for index, value in ipairs(listElementCraft) do
+                local recipeHash = value.recipeHash
+                local quantity = value.quantity
+                local progressRatio = (quantity / totalQuantity) * 100
+                system.safe.writeId(printerId, LT.RecipeHash, recipeHash, printerName)
+                
+                --A modifier les condition d'execution
+                ic.net.publish("printer/event/element_quantity_restante", quantity, {
+                    retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
+                    ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
+                })
             end
         end,
     },
