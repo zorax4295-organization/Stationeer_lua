@@ -12,6 +12,11 @@
 
 -- "printer/event/element_total_quantity"       Renvoie la quantité total d'objet à crafter ainssi que son décompte lors du craft
 ------------------------------------------------------------------------------------------------
+-------------------------------------A rajouter----------------------------------------------
+--Empecher l'ajout d'un element dans le bouton add element lorsque l'on ne se trouve pas dans le state "STOP"
+
+
+
 
 
 -----------------------------------------------------
@@ -250,7 +255,7 @@ local element = {
         },
     },
 }
-ic.write(0, ic.enums.LogicType.On, 1)
+
 ----------------------------
 -- Définition des functions
 ----------------------------
