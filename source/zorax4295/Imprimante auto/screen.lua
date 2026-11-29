@@ -166,7 +166,7 @@ local element = {
         label_progress = container.progress:element({
             id = "label_progress", type = "label",
             rect = { unit = "px", x = 316, y = 0, w = 114, h = 14 },
-            props = { text = "Progression : 100%", z_index = 0 },
+            props = { text = "Progression : 0%", z_index = 0 },
             style = {
                 font_size = 12,
                 color = "#FFFFFF",
@@ -250,7 +250,7 @@ local element = {
         },
     },
 }
-
+ic.write(0, ic.enums.LogicType.On, 1)
 ----------------------------
 -- Définition des functions
 ----------------------------
