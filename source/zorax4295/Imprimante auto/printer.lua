@@ -126,6 +126,23 @@ local function add(fromId, fromName, payload)
     })
 end
 ic.net.listen("printer/request/add", add)
+local function remove(fromId, fromName, payload)
+    table.remove(listElementCraft)
+
+    totalQuantity = 0
+    for index, value in ipairs(listElementCraft) do --Calcule de la quantité total d'objet dans la liste
+        totalQuantity = value.quantity + totalQuantity
+    end
+    ic.net.publish("printer/event/element_removed", true, {
+        retain = false, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
+        ttl = 0, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
+    })
+    ic.net.publish("printer/event/element_total_quantity", totalQuantity, {
+        retain = false, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
+        ttl = 0, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
+    })
+end
+ic.net.listen("printer/request/remove", remove)
 
 ----------------------------
 -- Init du système

@@ -6,8 +6,10 @@
 ---------------------------------------Objectif-------------------------------------------------
 
 ---------------------------------------Réseaux--------------------------------------------------
--- "printer/request/add" 	           Demander l'ajout d'un élément
+-- "printer/request/add" 	           Demande l'ajout d'un élément
+-- "printer/request/remove"            Demande la suppresion d'un element
 -- "printer/event/element_added"       Renvoie le prefabName ainssi que la quantité de l'élement ajouter
+-- "printer/event/element_removed"     Retour du programme maitre pour supprimer un element
 -- Payload renvoyer : { recipeHash = recipeHash, quantity = quantity }
 
 -- "printer/event/element_total_quantity"       Renvoie la quantité total d'objet à crafter ainssi que son décompte lors du craft
@@ -138,6 +140,7 @@ local element = {
         props = { text = "Supprimer", z_index = 0 },
         style = { bg = "#893C47", text = "#FFFFFF", font_size = 16 },
         on_click = function(playerName)
+            ic.net.send(printerCoreName, "printer/request/remove", true) -- Demander la suppresion d'un élément
         end
     }),
     button_add_element = ui.main.surface:element({
@@ -161,7 +164,7 @@ local element = {
         label_quantity = container.progress:element({
             id = "label_quantity", type = "label",
             rect = { unit = "px", x = 0, y = 0, w = 119, h = 14 },
-            props = { text = "Restant 0/1000", z_index = 0 },
+            props = { text = "Restant 0/0", z_index = 0 },
             style = {
                 font_size = 12,
                 color = "#FFFFFF",
@@ -181,14 +184,10 @@ local element = {
         progress_bar = container.progress:element({
             id = "progress_bar", type = "progress",
             rect = { unit = "px", x = 0, y = 14, w = 430, h = 21 },
-            props = { value = 30, min = 0, max = 100, direction = "left", z_index = 0 },
+            props = { value = 0, min = 0, max = 100, direction = "left", z_index = 0 },
             style = {
                 bg = "#1E293B", -- Couleur d’arrière-plan du suivi
                 fill = "#22C55E", -- Couleur de remplissage de base
-                color_stops = {
-                    { 0.5, "#EAB308" }, -- yellow from 50%
-                    { 0.8, "#EF4444" }, -- red from 80%
-                },
             },
         })
     },
@@ -277,16 +276,13 @@ end
 
 --Permet d'ajouter un objet a crafter dans la liste de la scrollView
 addElement = function (prefabName, quantity)
-    print(system.log.time() .. "h " .. system.log.level("debug") .. " : Ajout d'un nouvelle element")
     local nIndexInTableau = #element.list.scrollView.tableau
     local hauteurLine = 30 --Hauteur d'une ligne du tableau
     local yDecalage = nIndexInTableau * hauteurLine --Position en hauteur de la ligne du tableau
 
     -- Actualisation de la hauteur du contenu
     local contentHeight = (nIndexInTableau + 1) * hauteurLine
-    element.list.scrollView.list_scroll_view_element:set_props({
-        content_height = tostring(contentHeight)
-    })
+    element.list.scrollView.list_scroll_view_element:set_props({content_height = tostring(contentHeight)})
 
     table.insert(element.list.scrollView.tableau, {
         label_object_name = element.list.scrollView.list_scroll_view_element:element({
@@ -329,6 +325,21 @@ addElement = function (prefabName, quantity)
         }),
     })
 end
+local function removeElement()
+    local nIndexInTableau = #element.list.scrollView.tableau
+    local hauteurLine = 30 --Hauteur d'une ligne du tableau
+
+    ui.main.surface:remove("label_object_name_" .. nIndexInTableau)
+    ui.main.surface:remove("label_object_quantity_" .. nIndexInTableau)
+    ui.main.surface:remove("object_image_" .. nIndexInTableau)
+    ui.main.surface:remove("line_liste_sep_" .. nIndexInTableau)
+
+    -- Actualisation de la hauteur du contenu
+    local contentHeight = (nIndexInTableau - 1) * hauteurLine
+    element.list.scrollView.list_scroll_view_element:set_props({content_height = tostring(contentHeight)})
+
+    table.remove(element.list.scrollView.tableau, nIndexInTableau)
+end
 
 ----------------------------
 -- Définition des functions réseaux
@@ -342,6 +353,15 @@ local function element_added(sujet, payload, fromId, fromName, isRetained)
     addElement(payload.recipeHash, payload.quantity)
 end
 ic.net.subscribe("printer/event/element_added", element_added)
+
+local function element_removed(sujet, payload, fromId, fromName, isRetained)
+    if type(payload) ~= "boolean" then
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : Le payload du message réseaux [" .. system.utils.color("Yellow", sujet) .. "] n'est pas de type table")
+        return
+    end
+    removeElement()
+end
+ic.net.subscribe("printer/event/element_removed", element_removed)
 
 local function update_element_total_quantity(sujet, payload, fromId, fromName, isRetained)
     if type(totalQuantity) ~= "number" then
