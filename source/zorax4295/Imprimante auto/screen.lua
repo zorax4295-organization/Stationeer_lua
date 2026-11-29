@@ -192,12 +192,12 @@ local element = {
         })
     },
     list = {
-        list_background = container.liste:element({
-            id = "list_background", type = "panel",
-            rect = { unit = "px", x = 0, y = 0, w = 290, h = 200 },
+        list_entete_background = container.liste:element({
+            id = "list_entete_background", type = "panel",
+            rect = { unit = "px", x = 0, y = 0, w = 290, h = 25 },
             props = { z_index = 0 },
             style = {
-                bg = "#1F3055",
+                bg = "#2F436F",
             },
         }),
 
@@ -243,7 +243,7 @@ local element = {
                     content_height = "0" --Hauteur totale du contenu déroulable en pixels (par défaut 500)
                 },
                 style = {
-                    bg = "#FF60E99B",
+                    bg = "#1F3055",
                     scrollbar_bg = "#1E293B", --Couleur de la piste de la barre de défilement
                     scrollbar_handle = "#475569", --Couleur de la poignée de la barre de défilement
                     scroll_speed = "30", --Sensibilité au défilement (par défaut 20)
