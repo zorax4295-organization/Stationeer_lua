@@ -5,6 +5,10 @@
 -- Cette écran à été dimmensionné avec : https://www.figma.com
 ---------------------------------------Objectif-------------------------------------------------
 
+---------------------------------------Réseaux--------------------------------------------------
+-- "printer/request/add" 	           Demander l'ajout d'un élément
+-- "printer/event/element_added"       Renvoie le prefabName ainssi que la quantité de l'élement ajouter
+-- Payload renvoyer : { recipeHash = recipeHash, quantity = quantity }
 ------------------------------------------------------------------------------------------------
 
 
@@ -53,6 +57,7 @@ local url = {
     stateEmpty = "https://raw.githubusercontent.com/zorax4295-organization/Stationeer_lua/refs/heads/zorax4295/printer/source/zorax4295/Imprimante%20auto/image/state_empty.png",
 }
 local addElement
+local printerCoreName = "Server Imprimante CPU 1" --Nom de l'IC Housing de la puce de la printer
 
 
 -----------------------------------------------------
@@ -133,7 +138,8 @@ local element = {
         props = { text = "Ajouter un élément", z_index = 0 },
         style = { bg = "#4565A8", text = "#FFFFFF", font_size = 16 },
         on_click = function(playerName)
-            addElement("StructureBackLiquidPressureRegulator", 50)
+            ic.net.send(printerCoreName, "printer/request/add", true) -- Demander l'ajout d'un élément
+            print(system.log.time() .. "h " .. system.log.level("debug") .. " : Message " .. system.utils.color("Red", "printer/request/add") .. " Envoyer")
         end
     }),
     button_action = ui.main.surface:element({
@@ -228,7 +234,7 @@ local element = {
                 id = "list_scroll_view", type = "scrollview",
                 rect = { unit = "px", x = 0, y = 25, w = 290, h = 175 },
                 props = {
-                    content_height = "500" --Hauteur totale du contenu déroulable en pixels (par défaut 500)
+                    content_height = "0" --Hauteur totale du contenu déroulable en pixels (par défaut 500)
                 },
                 style = {
                     bg = "#FF60E99B",
@@ -299,7 +305,7 @@ addElement = function (prefabName, quantity)
         object_image = element.list.scrollView.list_scroll_view_element:element({
             id = "object_image_" .. nIndexInTableau+1, type = "icon",
             rect = { unit = "px", x = 0, y = yDecalage, w = 30, h = 30 },
-            props = { icon_type = "prefab", name = "ItemCopperOre", z_index = 0 },
+            props = { icon_type = "prefab", name = prefabName, z_index = 0 },
             style = { tint = "#FFFFFF"},
         }),
         line_liste_sep = element.list.scrollView.list_scroll_view_element:element({
@@ -316,3 +322,17 @@ addElement = function (prefabName, quantity)
         }),
     })
 end
+
+----------------------------
+-- Définition des functions réseaux
+----------------------------
+
+local function element_added(sujet, payload, fromId, fromName, isRetained)
+    if type(payload) ~= "table" then
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : Le payload du message réseaux [" .. system.utils.color("Yellow", sujet) .. "] n'est pas de type table")
+        return
+    end
+    addElement(payload.recipeHash, payload.quantity)
+    print(system.log.time() .. "h " .. system.log.level("debug") .. " : Message " .. system.utils.color("Red", "printer/event/element_added") .. " Reçus")
+end
+ic.net.subscribe("printer/event/element_added", element_added)

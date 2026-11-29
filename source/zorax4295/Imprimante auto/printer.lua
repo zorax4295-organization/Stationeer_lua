@@ -18,8 +18,9 @@ local displayId = {
     progress = ic.find("Display progress Autolathe")
 }
 local printerName = "Autolathe"
-local printer = ic.find(printerName)
-local stacker = ic.find("Stacker Autolathe")
+local printerId = ic.find(printerName)
+local stackerId = ic.find("Stacker Autolathe")
+local logicNumPadId = ic.find("Enter quantity Autolathe")
 
 ----------------------------
 -- Définition des données
@@ -39,6 +40,8 @@ local state = {
     done = "DONE",
     empty = "EMPTY",
 }
+--Liste les élément dans la liste de craft de la printer
+local listElementCraft = {}
 
 -------------------------------
 -- STATE MACHINE
@@ -51,7 +54,7 @@ local stateMachine = {
         enter = function ()
             system.safe.writeId(displayId.state, LT.Setting, pack_ascii6(state.stop), "Display state " .. printerName)
             system.safe.writeId(displayId.state, LT.Color, 4, "Display state " .. printerName)
-            system.safe.writeId(printer, LT.Activate, 0, "printer " .. printerName)
+            system.safe.writeId(printerId, LT.Activate, 0, "printer " .. printerName)
         end,
 
         tick = function ()
@@ -97,6 +100,26 @@ end
 -- Définition des functions
 ----------------------------
 
+
+----------------------------
+-- Définition des functions réseaux
+----------------------------
+
+local function add(fromId, fromName, payload)
+    local recipeHash = system.safe.readId(printerId, LT.RecipeHash, "Printer" .. printerName)
+    local recipeHashName = prefab_name(recipeHash)
+    local quantity = system.safe.readId(logicNumPadId, LT.Setting, "Logic Num Pad Enter quantity Autolathe")
+    table.insert(listElementCraft, { recipeHash = recipeHashName, quantity = quantity})
+
+    ic.net.publish("printer/event/element_added", { recipeHash = recipeHashName, quantity = quantity }, {
+        retain = false, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
+        ttl = 0, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
+    })
+    print(system.log.time() .. "h " .. system.log.level("info") .. " : Valeur recipeHashName : " .. system.utils.color("Yellow", tostring(recipeHashName)))
+    print(system.log.time() .. "h " .. system.log.level("debug") .. " : Message " .. system.utils.color("Red", "printer/event/element_added") .. " Envoyer")
+    print(system.log.time() .. "h " .. system.log.level("debug") .. " : Message " .. system.utils.color("Red", "printer/request/add") .. " Reçus")
+end
+ic.net.listen("printer/request/add", add)
 
 ----------------------------
 -- Init du système
