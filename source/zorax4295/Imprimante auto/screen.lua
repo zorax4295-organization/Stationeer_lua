@@ -52,6 +52,7 @@ local url = {
     stateRun = "https://raw.githubusercontent.com/zorax4295-organization/Stationeer_lua/refs/heads/zorax4295/printer/source/zorax4295/Imprimante%20auto/image/state_run.png",
     stateEmpty = "https://raw.githubusercontent.com/zorax4295-organization/Stationeer_lua/refs/heads/zorax4295/printer/source/zorax4295/Imprimante%20auto/image/state_empty.png",
 }
+local addElement
 
 
 -----------------------------------------------------
@@ -132,6 +133,7 @@ local element = {
         props = { text = "Ajouter un élément", z_index = 0 },
         style = { bg = "#4565A8", text = "#FFFFFF", font_size = 16 },
         on_click = function(playerName)
+            addElement("StructureBackLiquidPressureRegulator", 50)
         end
     }),
     button_action = ui.main.surface:element({
@@ -177,7 +179,7 @@ local element = {
             },
         })
     },
-    liste = {
+    list = {
         list_background = container.liste:element({
             id = "list_background", type = "panel",
             rect = { unit = "px", x = 0, y = 0, w = 290, h = 200 },
@@ -220,7 +222,9 @@ local element = {
                     thickness = 2, --Épaisseur en pixels (2 par défaut)
                 },
             }),
-            list_scroll_view = container.liste:element({
+        },
+        scrollView = {
+            list_scroll_view_element = container.liste:element({
                 id = "list_scroll_view", type = "scrollview",
                 rect = { unit = "px", x = 0, y = 25, w = 290, h = 175 },
                 props = {
@@ -234,6 +238,81 @@ local element = {
                     padding_bottom = 20, --Rembourrage supplémentaire en bas du contenu (par défaut 20)
                 },
             }),
+            tableau = {},
         },
     },
 }
+
+----------------------------
+-- Définition des functions
+----------------------------
+
+--Permet de traiter le prefabName d'un item pour obtenir un nom d'affichage
+local function formatItemName(name)
+    -- Supprimer les préfixes
+    name = string.gsub(name, "^Item", "")
+    name = string.gsub(name, "^Structure", "")
+
+    -- Ajouter un espace avant chaque majuscule (sauf la première)
+    name = string.gsub(name, "(%u)", " %1")
+
+    -- Supprimer l'espace au début
+    name = string.gsub(name, "^ ", "")
+
+    return name
+end
+
+--Permet d'ajouter un objet a crafter dans la liste de la scrollView
+addElement = function (prefabName, quantity)
+    print(system.log.time() .. "h " .. system.log.level("debug") .. " : Ajout d'un nouvelle element")
+    local nIndexInTableau = #element.list.scrollView.tableau
+    local hauteurLine = 30 --Hauteur d'une ligne du tableau
+    local yDecalage = nIndexInTableau * hauteurLine --Position en hauteur de la ligne du tableau
+
+    -- Actualisation de la hauteur du contenu
+    local contentHeight = (nIndexInTableau + 1) * hauteurLine
+    element.list.scrollView.list_scroll_view_element:set_props({
+        content_height = tostring(contentHeight)
+    })
+
+    table.insert(element.list.scrollView.tableau, {
+        label_object_name = element.list.scrollView.list_scroll_view_element:element({
+            id = "label_object_name_" .. nIndexInTableau+1, type = "label",
+            rect = { unit = "px", x = 36, y = yDecalage, w = 193, h = 30 },
+            props = { text = formatItemName(prefabName), z_index = 0 },
+            style = {
+                font_size = 12,
+                color = "#FFFFFF",
+                align = "left",
+            },
+        }),
+        label_object_quantity = element.list.scrollView.list_scroll_view_element:element({
+            id = "label_object_quantity_" .. nIndexInTableau+1, type = "label",
+            rect = { unit = "px", x = 230, y = yDecalage, w = 60, h = 30 },
+            props = { text = tostring(quantity), z_index = 0 },
+            style = {
+                font_size = 12,
+                color = "#FFFFFF",
+                align = "center",
+            },
+        }),
+        object_image = element.list.scrollView.list_scroll_view_element:element({
+            id = "object_image_" .. nIndexInTableau+1, type = "icon",
+            rect = { unit = "px", x = 0, y = yDecalage, w = 30, h = 30 },
+            props = { icon_type = "prefab", name = "ItemCopperOre", z_index = 0 },
+            style = { tint = "#FFFFFF"},
+        }),
+        line_liste_sep = element.list.scrollView.list_scroll_view_element:element({
+            id = "line_liste_sep_" .. nIndexInTableau+1, type = "line",
+            props = {
+                x1 = 0, y1 = yDecalage + 30,
+                x2 = 290, y2 = yDecalage + 30,
+                z_index = 0,
+            },
+            style = {
+                color = "#FFFFFF", --Arc color
+                thickness = 2, --Épaisseur en pixels (2 par défaut)
+            },
+        }),
+    })
+end
