@@ -295,6 +295,10 @@ local function add(fromId, fromName, payload)
 end
 ic.net.listen("printer/request/add", add)
 local function remove(fromId, fromName, payload)
+    if #listElementCraft <=0 then
+        return
+    end
+
     table.remove(listElementCraft)
 
     totalQuantity = 0
