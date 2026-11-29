@@ -9,12 +9,14 @@
 -- "printer/request/add" 	           Demande l'ajout d'un élément
 -- "printer/request/remove"            Demande la suppresion d'un element
 -- "printer/request/start"             Demande le démarage de l'impression
+-- "printer/request/stop"              Demande l'arrêt de l'impression
 -- "printer/event/element_added"       Renvoie le prefabName ainssi que la quantité de l'élement ajouter
 -- "printer/event/element_removed"     Retour du programme maitre pour supprimer un element
 -- Payload renvoyer : { recipeHash = recipeHash, quantity = quantity }
 
 -- "printer/event/element_total_quantity"       Renvoie la quantité total d'objet à crafter ainssi que son décompte lors du craft
 -- "printer/event/state_changed"                Renvoie le currentState du programme maitre
+-- "printer/event/updateActionButton"           Retour du programme maitre pour actualiser le bouton action
 ------------------------------------------------------------------------------------------------
 -------------------------------------A rajouter----------------------------------------------
 --Empecher l'ajout d'un element dans le bouton add element lorsque l'on ne se trouve pas dans le state "STOP"
@@ -173,7 +175,12 @@ local element = {
         props = { text = "Lancer l’impression", z_index = 0 },
         style = { bg = "#178620", text = "#FFFFFF", font_size = 16 },
         on_click = function(playerName)
-            ic.net.send(printerChipCoreName, "printer/request/start", true)
+            if currentState == state.stop then
+                ic.net.send(printerChipCoreName, "printer/request/start", true)
+
+            elseif currentState == state.run then
+                ic.net.send(printerChipCoreName, "printer/request/stop", true)
+            end
         end
     }),
     progress = {
@@ -355,7 +362,11 @@ local function removeElement()
     element.list.scrollView.list_scroll_view_element:set_props({content_height = tostring(contentHeight)})
 
     table.remove(element.list.scrollView.tableau, nIndexInTableau)
-end 
+end
+---@param action "stop" | "start"
+local function updateActionButton(action)
+    
+end
 
 ----------------------------
 -- Définition des functions réseaux
@@ -393,8 +404,25 @@ local function update_state(sujet, payload, fromId, fromName, isRetained)
         print(system.log.time() .. "h " .. system.log.level("warn") .. " : Le payload du message réseaux [" .. system.utils.color("Yellow", sujet) .. "] n'est pas de type string")
         return
     end
-    print(system.log.time() .. "h " .. system.log.level("debug") .. " : update state executed")
+
     currentState = payload
     element.state:set_props({ url = url[currentState] })
 end
 ic.net.subscribe("printer/event/state_changed", update_state)
+local function updateActionButton(sujet, payload, fromId, fromName, isRetained)
+    if type(payload) ~= "string" then
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : Le payload du message réseaux [" .. system.utils.color("Yellow", sujet) .. "] n'est pas de type string")
+        return
+    end
+
+    if payload == "start" then
+        element.button_action:set_props({ text = "Lancer l’impression" })
+        element.button_action:set_style({ bg = "#178620" })
+    elseif payload == "stop" then
+        element.button_action:set_props({ text = "Arrêter l’impression" })
+        element.button_action:set_style({ bg = "#862020" })
+    else
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : Argument action dans la fonction updateActionButton non reconnue")
+    end
+end
+ic.net.subscribe("printer/event/updateActionButton", updateActionButton)

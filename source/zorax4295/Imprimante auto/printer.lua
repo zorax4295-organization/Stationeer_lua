@@ -61,15 +61,10 @@ local stateMachine = {
                 retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
                 ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
             })
-        end,
-
-        tick = function ()
-            if bpStartIsActivate and objectSelected then
-                return state.run
-            end
-        end,
-
-        exit = function ()
+            ic.net.publish("printer/event/updateActionButton", "start", {
+                retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
+                ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
+            })
         end,
     },
 
@@ -77,6 +72,32 @@ local stateMachine = {
         enter = function ()
             system.safe.writeId(displayId.state, LT.Setting, pack_ascii6(state.run), "Display state " .. printerName)
             system.safe.writeId(displayId.state, LT.Color, 2, "Display state " .. printerName)
+
+            ic.net.publish("printer/event/state_changed", currentState, {
+                retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
+                ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
+            })
+            ic.net.publish("printer/event/updateActionButton", "stop", {
+                retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
+                ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
+            })
+        end
+    },
+    [state.done] = {
+        enter = function ()
+            system.safe.writeId(displayId.state, LT.Setting, pack_ascii6(state.done), "Display state " .. printerName)
+            system.safe.writeId(displayId.state, LT.Color, 3, "Display state " .. printerName)
+
+            ic.net.publish("printer/event/state_changed", currentState, {
+                retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
+                ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
+            })
+        end
+    },
+    [state.empty] = {
+        enter = function ()
+            system.safe.writeId(displayId.state, LT.Setting, pack_ascii6(state.empty), "Display state " .. printerName)
+            system.safe.writeId(displayId.state, LT.Color, 6, "Display state " .. printerName)
 
             ic.net.publish("printer/event/state_changed", currentState, {
                 retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
@@ -162,11 +183,23 @@ local function remove(fromId, fromName, payload)
 end
 ic.net.listen("printer/request/remove", remove)
 local function start(fromId, fromName, payload)
+    if isDebugMode then
+        print(system.log.time() .. "h " .. system.log.level("debug") .. " : requete start reçue")
+    end
+
     nextState = state.run
-    print(system.log.time() .. "h " .. system.log.level("debug") .. " : requete start reçue")
     transition(nextState)
 end
 ic.net.listen("printer/request/start", start)
+local function stop(fromId, fromName, payload)
+    if isDebugMode then
+        print(system.log.time() .. "h " .. system.log.level("debug") .. " : requete stop reçue")
+    end
+
+    nextState = state.stop
+    transition(nextState)
+end
+ic.net.listen("printer/request/stop", stop)
 
 ----------------------------
 -- Init du système
