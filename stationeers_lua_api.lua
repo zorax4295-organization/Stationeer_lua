@@ -19,6 +19,10 @@ ic.persist = {}
 
 ic.enums = {
     LogicType = {
+        ClearMemory = {},
+        ExportCount = {},
+        ImportCount = {},
+        CompletionRatio = {},
         Color = {},
         On = {},
         Lock = {},

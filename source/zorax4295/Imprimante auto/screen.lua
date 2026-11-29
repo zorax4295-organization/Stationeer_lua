@@ -15,9 +15,10 @@
 -- Payload renvoyer : { recipeHash = recipeHash, quantity = quantity }
 
 -- "printer/event/element_total_quantity"       Renvoie la quantité total d'objet à crafter ainssi que son décompte lors du craft
--- "printer/event/element_quantity_restante"    Renvoie la quantité restante d'objet a crafter lorsque l'imprimante est en run
+-- "printer/event/quantity_restante"            Renvoie la quantité restante d'objet a crafter lorsque l'imprimante est en run au total
 -- "printer/event/state_changed"                Renvoie le currentState du programme maitre
 -- "printer/event/updateActionButton"           Retour du programme maitre pour actualiser le bouton action
+-- "printer/event/progress_ratio"               Retour de la progression total de l'impression
 ------------------------------------------------------------------------------------------------
 -------------------------------------A rajouter----------------------------------------------
 --Ajouter un popup qui grise tout l'ecran et indique "Imprimante en cours d'utilisation manuel"
@@ -408,7 +409,7 @@ local function update_element_quantityRestante(sujet, payload, fromId, fromName,
     local quantity = payload
     element.progress.label_quantity:set_props({ text = "Restant " .. quantity .. "/" .. totalQuantity })
 end
-ic.net.subscribe("printer/event/element_quantity_restante", update_element_quantityRestante)
+ic.net.subscribe("printer/event/quantity_restante", update_element_quantityRestante)
 local function update_state(sujet, payload, fromId, fromName, isRetained)
     if type(payload) ~= "string" then
         print(system.log.time() .. "h " .. system.log.level("warn") .. " : Le payload du message réseaux [" .. system.utils.color("Yellow", sujet) .. "] n'est pas de type string")
@@ -436,3 +437,12 @@ local function updateActionButton(sujet, payload, fromId, fromName, isRetained)
     end
 end
 ic.net.subscribe("printer/event/updateActionButton", updateActionButton)
+local function update_progress_ratio(sujet, payload, fromId, fromName, isRetained)
+    if type(payload) ~= "number" then
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : Le payload du message réseaux [" .. system.utils.color("Yellow", sujet) .. "] n'est pas de type number")
+        return
+    end
+    element.progress.progress_bar:set_props({ value = payload })
+    element.progress.label_progress:set_props({ text = "Progression : " .. tostring(math.floor(payload)) .. "%" })
+end
+ic.net.subscribe("printer/event/progress_ratio", update_progress_ratio)
