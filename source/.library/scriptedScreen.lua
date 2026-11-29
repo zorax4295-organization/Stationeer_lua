@@ -107,13 +107,15 @@ function scriptedScreen.element.createRect(parent, id, x, y, w, h, color, thickn
 end
 
 --Permet de récupérer la taille de l'écran shouaiter
----@param consoleType "Console Monitor"
----@param path table
+---@param consoleType "StructureConsoleMonitor" | "ModularDeviceConsole"
+---@param path table --Mettre la surface d'une ui n'importe laquel
 ---@return number w --Largeur de l'écran en PX
 ---@return number h --Longueur de l'écran en PX
 function scriptedScreen.getScreenSize(path, consoleType)
     local console = {}
-    if consoleType == "Console Monitor" then
+    if consoleType == "StructureConsoleMonitor"
+        or consoleType == "ModularDeviceConsole"
+    then
         console.w = 460
         console.h = 460
     end
@@ -126,9 +128,13 @@ function scriptedScreen.getScreenSize(path, consoleType)
 end
 
 --Déffinition des paramètre de chaque écran
+---@class createScreenReturn
+---@field surface unknown
+---@field set function
+---@field clear function
 ---@param name string --Nom de la page
 ---@param currentUi string --La page initial a définire avant la fonction
----@return table
+---@return createScreenReturn
 function scriptedScreen.createScreen(name, currentUi)
     local surface = ss.ui.surface(name)
     return {
