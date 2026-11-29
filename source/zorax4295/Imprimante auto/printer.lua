@@ -56,6 +56,11 @@ local stateMachine = {
             system.safe.writeId(displayId.state, LT.Setting, pack_ascii6(state.stop), "Display state " .. printerName)
             system.safe.writeId(displayId.state, LT.Color, 4, "Display state " .. printerName)
             system.safe.writeId(printerId, LT.Activate, 0, "printer " .. printerName)
+
+            ic.net.publish("printer/event/state_changed", currentState, {
+                retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
+                ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
+            })
         end,
 
         tick = function ()
@@ -66,7 +71,19 @@ local stateMachine = {
 
         exit = function ()
         end,
-    }
+    },
+
+    [state.run] = {
+        enter = function ()
+            system.safe.writeId(displayId.state, LT.Setting, pack_ascii6(state.run), "Display state " .. printerName)
+            system.safe.writeId(displayId.state, LT.Color, 2, "Display state " .. printerName)
+
+            ic.net.publish("printer/event/state_changed", currentState, {
+                retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
+                ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
+            })
+        end
+    },
 }
 
 --Permet de changer la state machine d'étape
@@ -86,6 +103,7 @@ local function transition(newState)
 
     -- Changement d'état
     currentState = newState
+    nextState = nil
 
     -- ENTER du nouvel état
     if stateMachine[currentState].enter then
@@ -143,6 +161,12 @@ local function remove(fromId, fromName, payload)
     })
 end
 ic.net.listen("printer/request/remove", remove)
+local function start(fromId, fromName, payload)
+    nextState = state.run
+    print(system.log.time() .. "h " .. system.log.level("debug") .. " : requete start reçue")
+    transition(nextState)
+end
+ic.net.listen("printer/request/start", start)
 
 ----------------------------
 -- Init du système
@@ -169,11 +193,6 @@ while true do
     --Permet d'executer la fonction tick de l'état actuel a chaque tick du jeux
     if stateMachine[currentState].tick then
         nextState = stateMachine[currentState].tick()
-    else
-        print(system.log.time() .. "h " .. system.log.level("warn") .. " : La fonction tick dans la state : " ..
-            system.utils.color("Yellow", currentState) ..
-            " n'existe pas !"
-        )
     end
 
     --En Lua, une condition est fausse uniquement si la valeur est nil ou false par consequent nextConduite est un string donc elle ne vaut pas nil donc la condition est vrai

@@ -8,11 +8,13 @@
 ---------------------------------------Réseaux--------------------------------------------------
 -- "printer/request/add" 	           Demande l'ajout d'un élément
 -- "printer/request/remove"            Demande la suppresion d'un element
+-- "printer/request/start"             Demande le démarage de l'impression
 -- "printer/event/element_added"       Renvoie le prefabName ainssi que la quantité de l'élement ajouter
 -- "printer/event/element_removed"     Retour du programme maitre pour supprimer un element
 -- Payload renvoyer : { recipeHash = recipeHash, quantity = quantity }
 
 -- "printer/event/element_total_quantity"       Renvoie la quantité total d'objet à crafter ainssi que son décompte lors du craft
+-- "printer/event/state_changed"                Renvoie le currentState du programme maitre
 ------------------------------------------------------------------------------------------------
 -------------------------------------A rajouter----------------------------------------------
 --Empecher l'ajout d'un element dans le bouton add element lorsque l'on ne se trouve pas dans le state "STOP"
@@ -59,20 +61,28 @@ ui.main.set()
 -- Déffinition des données
 -----------------------------------------------------
 
+local state = {
+    stop = "STOP",
+    run = "RUN",
+    done = "DONE",
+    empty = "EMPTY",
+}
+local currentState = state.stop
 local url = {
-    stateDone = "https://raw.githubusercontent.com/zorax4295-organization/Stationeer_lua/refs/heads/zorax4295/printer/source/zorax4295/Imprimante%20auto/image/state_done.png",
-    stateStop = "https://raw.githubusercontent.com/zorax4295-organization/Stationeer_lua/refs/heads/zorax4295/printer/source/zorax4295/Imprimante%20auto/image/state_stop.png",
-    stateRun = "https://raw.githubusercontent.com/zorax4295-organization/Stationeer_lua/refs/heads/zorax4295/printer/source/zorax4295/Imprimante%20auto/image/state_run.png",
-    stateEmpty = "https://raw.githubusercontent.com/zorax4295-organization/Stationeer_lua/refs/heads/zorax4295/printer/source/zorax4295/Imprimante%20auto/image/state_empty.png",
+    [state.done] = "https://raw.githubusercontent.com/zorax4295-organization/Stationeer_lua/refs/heads/zorax4295/printer/source/zorax4295/Imprimante%20auto/image/state_done.png",
+    [state.stop] = "https://raw.githubusercontent.com/zorax4295-organization/Stationeer_lua/refs/heads/zorax4295/printer/source/zorax4295/Imprimante%20auto/image/state_stop.png",
+    [state.run] = "https://raw.githubusercontent.com/zorax4295-organization/Stationeer_lua/refs/heads/zorax4295/printer/source/zorax4295/Imprimante%20auto/image/state_run.png",
+    [state.empty] = "https://raw.githubusercontent.com/zorax4295-organization/Stationeer_lua/refs/heads/zorax4295/printer/source/zorax4295/Imprimante%20auto/image/state_empty.png",
 }
 local addElement
-local printerCoreName = "Server Imprimante CPU 1" --Nom de l'IC Housing de la puce de la printer
+local printerChipCoreName = "Server Imprimante CPU 1" --Nom de l'IC Housing de la puce de la printer
 local totalQuantity = 0
 local printerName = {
     autolathe = "Autolathe",
     electronics = "Électronics Printer",
     hydraulic = "Hydraulic Pipe Bender",
 }
+
 
 
 -----------------------------------------------------
@@ -137,7 +147,7 @@ local element = {
     state = ui.main.surface:element({
         id = "state", type = "image",
         rect = { unit = "px", x = 15, y = 58, w = 431, h = 43 },
-        props = { url = url.stateStop},
+        props = { url = url["STOP"]},
     }),
     button_delete_element = ui.main.surface:element({
         id = "button_delete_element", type = "button",
@@ -145,7 +155,7 @@ local element = {
         props = { text = "Supprimer", z_index = 0 },
         style = { bg = "#893C47", text = "#FFFFFF", font_size = 16 },
         on_click = function(playerName)
-            ic.net.send(printerCoreName, "printer/request/remove", true) -- Demander la suppresion d'un élément
+            ic.net.send(printerChipCoreName, "printer/request/remove", true) -- Demander la suppresion d'un élément
         end
     }),
     button_add_element = ui.main.surface:element({
@@ -154,7 +164,7 @@ local element = {
         props = { text = "Ajouter un élément", z_index = 0 },
         style = { bg = "#4565A8", text = "#FFFFFF", font_size = 16 },
         on_click = function(playerName)
-            ic.net.send(printerCoreName, "printer/request/add", true) -- Demander l'ajout d'un élément
+            ic.net.send(printerChipCoreName, "printer/request/add", true) -- Demander l'ajout d'un élément
         end
     }),
     button_action = ui.main.surface:element({
@@ -163,6 +173,7 @@ local element = {
         props = { text = "Lancer l’impression", z_index = 0 },
         style = { bg = "#178620", text = "#FFFFFF", font_size = 16 },
         on_click = function(playerName)
+            ic.net.send(printerChipCoreName, "printer/request/start", true)
         end
     }),
     progress = {
@@ -344,7 +355,7 @@ local function removeElement()
     element.list.scrollView.list_scroll_view_element:set_props({content_height = tostring(contentHeight)})
 
     table.remove(element.list.scrollView.tableau, nIndexInTableau)
-end
+end 
 
 ----------------------------
 -- Définition des functions réseaux
@@ -361,7 +372,7 @@ ic.net.subscribe("printer/event/element_added", element_added)
 
 local function element_removed(sujet, payload, fromId, fromName, isRetained)
     if type(payload) ~= "boolean" then
-        print(system.log.time() .. "h " .. system.log.level("warn") .. " : Le payload du message réseaux [" .. system.utils.color("Yellow", sujet) .. "] n'est pas de type table")
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : Le payload du message réseaux [" .. system.utils.color("Yellow", sujet) .. "] n'est pas de type boolean")
         return
     end
     removeElement()
@@ -377,3 +388,13 @@ local function update_element_total_quantity(sujet, payload, fromId, fromName, i
     element.progress.label_quantity:set_props({ text = "Restant " .. totalQuantity .. "/" .. totalQuantity })
 end
 ic.net.subscribe("printer/event/element_total_quantity", update_element_total_quantity)
+local function update_state(sujet, payload, fromId, fromName, isRetained)
+    if type(payload) ~= "string" then
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : Le payload du message réseaux [" .. system.utils.color("Yellow", sujet) .. "] n'est pas de type string")
+        return
+    end
+    print(system.log.time() .. "h " .. system.log.level("debug") .. " : update state executed")
+    currentState = payload
+    element.state:set_props({ url = url[currentState] })
+end
+ic.net.subscribe("printer/event/state_changed", update_state)
