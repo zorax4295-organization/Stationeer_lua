@@ -29,8 +29,6 @@ local logicNumPadId = ic.find("Enter quantity Autolathe")
 local LT = ic.enums.LogicType
 local nextState
 local isDebugMode = true
-local bpStartIsActivate
-local bpStopIsActivate
 --Determine si des objet son présent dans la liste des objet à craft
 local objectSelected = false
 --List les different état du système
@@ -66,6 +64,13 @@ local stateMachine = {
                 ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
             })
         end,
+
+        tick = function ()
+            local bpStartIsActivate = system.utils.toBolean(system.safe.readId(bpStart, LT.Activate, "BP Start " .. printerName))
+            if bpStartIsActivate then
+                return state.run
+            end
+        end
     },
 
     [state.run] = {
@@ -81,7 +86,15 @@ local stateMachine = {
                 retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
                 ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
             })
-        end
+        end,
+
+        tick = function ()
+            local bpStopIsActivate = system.utils.toBolean(system.safe.readId(bpStop, LT.Activate, "BP Stop " .. printerName))
+            if bpStopIsActivate then
+                system.safe.writeId(bpStop, LT.Open, 0, "Button stop")
+                return state.stop
+            end
+        end,
     },
     [state.done] = {
         enter = function ()
@@ -92,7 +105,7 @@ local stateMachine = {
                 retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
                 ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
             })
-        end
+        end,
     },
     [state.empty] = {
         enter = function ()
@@ -103,7 +116,7 @@ local stateMachine = {
                 retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
                 ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
             })
-        end
+        end,
     },
 }
 
@@ -207,6 +220,7 @@ ic.net.listen("printer/request/stop", stop)
 
 system.safe.writeId(displayId.state, LT.Mode, 10, "Display state Autolathe")
 system.safe.writeId(displayId.progress, LT.Mode, 1, "Display progress Autolathe")
+system.safe.writeId(bpStop, LT.Color, 4, "Button stop")
 --Execute une première fois la fonction enter de l'étape initial
 if stateMachine[currentState].enter then
     stateMachine[currentState].enter()
@@ -220,8 +234,6 @@ else
 end
 
 while true do
-    bpStartIsActivate = system.utils.toBolean(system.safe.readId(bpStart, LT.Activate, "BP Start " .. printerName))
-    bpStopIsActivate = system.utils.toBolean(system.safe.readId(bpStop, LT.Activate, "BP Stop " .. printerName))
 
     --Permet d'executer la fonction tick de l'état actuel a chaque tick du jeux
     if stateMachine[currentState].tick then
