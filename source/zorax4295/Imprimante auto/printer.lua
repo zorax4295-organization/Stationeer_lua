@@ -64,6 +64,32 @@ local progressRatio = 0
 local quantityRestanteTotal = 0
 --Quantité d'objet déjà exporter au total
 local totalExportCount = 0
+-- Clé : hash du réactif (lu dans le registre 54, signé)
+--
+-- Valeur : prefab de l'objet à fournir à l'imprimante
+local reagentToPrefab = {
+    [-666742878]  = -1301215609,  -- Iron        -> ItemIronIngot
+    [-1172078909] = -404336834,   -- Copper      -> ItemCopperIngot
+    [-409226641]  = 226410516,    -- Gold        -> ItemGoldIngot
+    [-1195893171] = -290196476,   -- Silicon     -> ItemSiliconIngot
+    [2003628602]  = 1724793494,   -- Hydrocarbon -> ItemCoalOre (le "coal")
+    [687283565]   = -929742000,   -- Silver      -> ItemSilverIngot
+    [556601662]   = -1406385572,  -- Nickel      -> ItemNickelIngot
+    [-2002530571] = 2134647745,   -- Lead        -> ItemLeadIngot
+    [-208860272]  = -1516581844,  -- Uranium     -> ItemUraniumOre
+    [1331613335]  = -654790771,   -- Steel       -> ItemSteelIngot
+    [478264742]   = 502280180,    -- Electrum    -> ItemElectrumIngot
+    [-626453759]  = -297990285,   -- Invar       -> ItemInvarIngot
+    [1731241392]  = 1058547521,   -- Constantan  -> ItemConstantanIngot
+    [-1206542381] = -82508479,    -- Solder      -> ItemSolderIngot
+    [-1493155787] = 412924554,    -- Astroloy    -> ItemAstroloyIngot
+    [-586072179]  = -787796599,   -- Inconel     -> ItemInconelIngot
+    [-500544800]  = -1897868623,  -- Stellite    -> ItemStelliteIngot
+    [2019732679]  = 1579842814,   -- Hastelloy   -> ItemHastelloyIngot
+    [1787814293]  = 156348098,    -- Waspaloy    -> ItemWaspaloyIngot
+}
+--Contient le hash du l'ingot manquant dans l'imprimante
+local missingHash
 
 -------------------------------
 -- STATE MACHINE
@@ -133,12 +159,26 @@ local stateMachine = {
             --Initialisation d'un nouvel élément
             if not isCrafting then
                 currentCraftQuantity = element.quantity
+                local currentCraftHash = element.recipeHash
 
                 -- Réinitialisation des compteurs de l'imprimante
                 system.safe.writeId(printerId, LT.ClearMemory, 1, printerName)
-                -- Sélection de la recette
-                system.safe.writeId(printerId, LT.RecipeHash, element.recipeHash, printerName)
-                system.safe.writeId(printerId, LT.Activate, 1, printerName)
+
+                -- Instruction waitInstruction OP_CODE = 3
+                mem_put_id(printerId, 0, 3)
+
+                -- Encodage de l'instruction EXECUTE RECIPE
+                local hashEncoded = bit_sll(currentCraftHash, 16)
+                local quantityEncoded = bit_sll(currentCraftQuantity, 8)
+                local op_code_executeRecipe = 2
+                local instructionEncoded = bit_or(hashEncoded, quantityEncoded)
+                instructionEncoded = bit_or(instructionEncoded, op_code_executeRecipe)
+
+                -- Envoi de l'instruction EXECUTE RECIPE
+                mem_put_id(printerId, 1, instructionEncoded)
+
+                -- Activation de la lecture des ressources manquantes
+                mem_put_id(printerId, 54, 9)
 
                 isCrafting = true
             end
@@ -161,13 +201,41 @@ local stateMachine = {
                 progressRatio = 0
             end
 
+            -- Vérification des ressources manquantes
+            do
+                local rawData = mem_get_id(printerId, 54)
+
+                if rawData ~= nil and rawData ~= 0 then
+                    --Extraction de l'op_code  bit 0-7
+                    local opCode = bit_and(rawData, 255)
+
+                    if opCode == 9 then
+                        --Extraction de la quantité manquantes bit 8-15
+                        local missingQuantity = bit_and(bit_srl(rawData, 8), 255)
+
+                        --Extraction du reagent_hash bit 16-47
+                        local hashUnsigned = bit_and(bit_srl(rawData, 16), 4294967295)
+                        -- Conversion UInt32 -> Int32 (complément à 2)
+                        local missingReagent = hashUnsigned
+                        if missingReagent >= 2147483648 then
+                            missingReagent = missingReagent - 4294967296
+                        end
+
+                        missingHash = reagentToPrefab[missingReagent]
+                        if missingHash == nil then
+                            return state.empty
+                        end
+                    else
+                        print(system.log.time() .. "h " .. system.log.level("fatal") .. " : OP_CODE reçue " .. tostring(opCode) .. " Valeur attendu : 9")
+                        error("OP_CODE reçue " .. tostring(opCode) .. " Valeur attendu : 9")
+                    end
+                end
+            end
 
             -- Vérification de fin de fabrication
             if currentCraftQuantity <= 0 then
 
                 totalExportCount = totalExportCount + exportCount
-
-                system.safe.writeId(printerId, LT.Activate, 0, printerName)
 
                 currentCraftIndex = currentCraftIndex + 1
                 isCrafting = false
