@@ -4,12 +4,17 @@ local system = {}
 system.log={}
 system.safe={}
 system.utils={}
+system.enums={}
 
 ---@class LogicType
 ---@class LogicSlotType
 ---@class Average
 ---@class LogicBatchMethod
 
+system.enums.LT = ic.enums.LogicType
+system.enums.LBM = ic.enums.LogicBatchMethod
+system.enums.LST = ic.enums.LogicSlotType
+system.enums.LRM = ic.enums.LogicReagentMode
 
 ----------------------------
 -- Définition des fonctions
@@ -46,7 +51,6 @@ function system.log.moduleName(name)
 
     return "<color=#008000><</color>Module : <color=#FFFF00>" .. name .. "</color><color=#008000>></color>"
 end
-
 
 
 --Écriture protéger d'une valeur sur un appareil avec gestion d'erreur
