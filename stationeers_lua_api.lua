@@ -435,6 +435,13 @@ function bit_sll(a, n) end
 ---@return number
 function bit_srl(a, n) end
 
+-- Décale les bits de la valeur A de N positions vers la droite en conservant son signe.
+---@param a number
+---@param n number
+---@return number
+function bit_sra(a, n) end
+
+
 --bit_or(a, b) compare les bits de A et B un par un.
 --Pour chaque position de bit :
 --si A = 1 OU B = 1 → résultat = 1

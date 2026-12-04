@@ -208,9 +208,9 @@ local stateMachine = {
 
             --Vérification des ressources manquantes
             ressourceMissingInfo = checkResourceAvailability()
-            print(system.log.time() .. "h " .. system.log.level("info") .. " : isMissingRessource = " .. system.utils.color("Yellow", tostring(ressourceMissingInfo.isMissingRessource)))
-            print(system.log.time() .. "h " .. system.log.level("info") .. " : missingHash = " .. system.utils.color("Red", tostring(ressourceMissingInfo.missingHash)))
-            print(system.log.time() .. "h " .. system.log.level("info") .. " : missingQuantity = " .. system.utils.color("Green", tostring(ressourceMissingInfo.missingQuantity)))
+            --print(system.log.time() .. "h " .. system.log.level("info") .. " : isMissingRessource = " .. system.utils.color("Yellow", tostring(ressourceMissingInfo.isMissingRessource)))
+            --print(system.log.time() .. "h " .. system.log.level("info") .. " : missingHash = " .. system.utils.color("Red", tostring(ressourceMissingInfo.missingHash)))
+            --print(system.log.time() .. "h " .. system.log.level("info") .. " : missingQuantity = " .. system.utils.color("Green", tostring(ressourceMissingInfo.missingQuantity)))
             if ressourceMissingInfo.isMissingRessource then
                 return state.empty
             end
@@ -289,6 +289,12 @@ local stateMachine = {
         end,
 
         tick = function ()
+            local bpStopIsActivate = system.utils.toBolean(system.safe.readId(bpStop, LT.Activate, "BP Stop " .. printerName))
+            if bpStopIsActivate then
+                system.safe.writeId(bpStop, LT.Open, 0, "Button stop")
+                return state.stop
+            end
+
             ressourceMissingInfo = checkResourceAvailability()
             if not ressourceMissingInfo.isMissingRessource then
                 return state.run
@@ -347,7 +353,7 @@ checkResourceAvailability = function()
             local missingQuantity = bit_and(bit_srl(rawData, 8), 255)
 
             --Extraction du reagent_hash bit 16-47
-            local hashUnsigned = bit_and(bit_srl(rawData, 16), 4294967295)
+            local hashUnsigned = bit_and(bit_sra(rawData, 16), 4294967295)
             -- Conversion UInt32 -> Int32 (complément à 2)
             local missingReagent = hashUnsigned
             if missingReagent >= 2147483648 then
