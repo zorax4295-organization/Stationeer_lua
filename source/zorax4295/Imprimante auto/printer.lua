@@ -1,6 +1,3 @@
---Vider les instruction avant de les rencoder pour etre sur que l'on repart a neuf a chaque nouveau craft
-
-
 -------------------------------
 -- Configuration
 -------------------------------
