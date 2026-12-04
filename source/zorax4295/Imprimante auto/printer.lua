@@ -1,4 +1,9 @@
---Rajouter le fait de tester si l'imprimante a les ressource necessaire pour crafter gerer la state EMPTY quoi
+--Le system test et rentre bien dans l'etat empty si une ressource est manquantes
+--En revanche il faut comprendre pourquoi avec un objet demandant plusieur ressource exemple astroloy sheet renvoie
+--missingHash = nil
+--missingQuantity = 0
+--Meme si je complete avec du steel et qu'il manque que l'astroloy le problème vient pas de la il vient du fait que ses un item utilisant plusieur ressource
+--L'imprimante est fonctionel se problème n'est pas bloquant dans son fonctionnement ses juste qu'il ne rentre pas dans la state empty il reste en run
 
 
 -------------------------------
@@ -88,8 +93,8 @@ local reagentToPrefab = {
     [2019732679]  = 1579842814,   -- Hastelloy   -> ItemHastelloyIngot
     [1787814293]  = 156348098,    -- Waspaloy    -> ItemWaspaloyIngot
 }
---Contient le hash du l'ingot manquant dans l'imprimante
-local missingHash
+local ressourceMissingInfo
+local checkResourceAvailability
 
 -------------------------------
 -- STATE MACHINE
@@ -201,35 +206,13 @@ local stateMachine = {
                 progressRatio = 0
             end
 
-            -- Vérification des ressources manquantes
-            do
-                local rawData = mem_get_id(printerId, 54)
-
-                if rawData ~= nil and rawData ~= 0 then
-                    --Extraction de l'op_code  bit 0-7
-                    local opCode = bit_and(rawData, 255)
-
-                    if opCode == 9 then
-                        --Extraction de la quantité manquantes bit 8-15
-                        local missingQuantity = bit_and(bit_srl(rawData, 8), 255)
-
-                        --Extraction du reagent_hash bit 16-47
-                        local hashUnsigned = bit_and(bit_srl(rawData, 16), 4294967295)
-                        -- Conversion UInt32 -> Int32 (complément à 2)
-                        local missingReagent = hashUnsigned
-                        if missingReagent >= 2147483648 then
-                            missingReagent = missingReagent - 4294967296
-                        end
-
-                        missingHash = reagentToPrefab[missingReagent]
-                        if missingHash == nil then
-                            return state.empty
-                        end
-                    else
-                        print(system.log.time() .. "h " .. system.log.level("fatal") .. " : OP_CODE reçue " .. tostring(opCode) .. " Valeur attendu : 9")
-                        error("OP_CODE reçue " .. tostring(opCode) .. " Valeur attendu : 9")
-                    end
-                end
+            --Vérification des ressources manquantes
+            ressourceMissingInfo = checkResourceAvailability()
+            print(system.log.time() .. "h " .. system.log.level("info") .. " : isMissingRessource = " .. system.utils.color("Yellow", tostring(ressourceMissingInfo.isMissingRessource)))
+            print(system.log.time() .. "h " .. system.log.level("info") .. " : missingHash = " .. system.utils.color("Red", tostring(ressourceMissingInfo.missingHash)))
+            print(system.log.time() .. "h " .. system.log.level("info") .. " : missingQuantity = " .. system.utils.color("Green", tostring(ressourceMissingInfo.missingQuantity)))
+            if ressourceMissingInfo.isMissingRessource then
+                return state.empty
             end
 
             -- Vérification de fin de fabrication
@@ -304,6 +287,17 @@ local stateMachine = {
                 ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
             })
         end,
+
+        tick = function ()
+            ressourceMissingInfo = checkResourceAvailability()
+            if not ressourceMissingInfo.isMissingRessource then
+                return state.run
+            end
+
+            print(system.log.time() .. "h " .. system.log.level("info") .. " : isMissingRessource = " .. system.utils.color("Yellow", tostring(ressourceMissingInfo.isMissingRessource)))
+            print(system.log.time() .. "h " .. system.log.level("info") .. " : missingHash = " .. system.utils.color("Red", tostring(ressourceMissingInfo.missingHash)))
+            print(system.log.time() .. "h " .. system.log.level("info") .. " : missingQuantity = " .. system.utils.color("Green", tostring(ressourceMissingInfo.missingQuantity)))
+        end
     },
 }
 
@@ -339,6 +333,52 @@ end
 ----------------------------
 -- Définition des functions
 ----------------------------
+
+--Test si des ressources son manquantes dans l'imprimante
+checkResourceAvailability = function()
+    local rawData = mem_get_id(printerId, 54)
+
+    if rawData ~= nil and rawData ~= 0 then
+        --Extraction de l'op_code  bit 0-7
+        local opCode = bit_and(rawData, 255)
+
+        if opCode == 9 then
+            --Extraction de la quantité manquantes bit 8-15
+            local missingQuantity = bit_and(bit_srl(rawData, 8), 255)
+
+            --Extraction du reagent_hash bit 16-47
+            local hashUnsigned = bit_and(bit_srl(rawData, 16), 4294967295)
+            -- Conversion UInt32 -> Int32 (complément à 2)
+            local missingReagent = hashUnsigned
+            if missingReagent >= 2147483648 then
+                missingReagent = missingReagent - 4294967296
+            end
+
+            local missingHash = reagentToPrefab[missingReagent]
+            if missingHash ~= nil and missingHash ~= 0 then
+                return {
+                    isMissingRessource = true,
+                    missingHash = missingHash,
+                    missingQuantity = missingQuantity,
+                }
+            else
+                return {
+                    isMissingRessource = false,
+                    missingHash = missingHash,
+                    missingQuantity = missingQuantity,
+                }
+            end
+        else
+            print(system.log.time() .. "h " .. system.log.level("fatal") .. " : OP_CODE reçue " .. tostring(opCode) .. " Valeur attendu : 9")
+            error("OP_CODE reçue " .. tostring(opCode) .. " Valeur attendu : 9")
+        end
+    end
+    return {
+        isMissingRessource = false,
+        missingHash = nil,
+        missingQuantity = 0,
+    }
+end
 
 
 ----------------------------
