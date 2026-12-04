@@ -1,13 +1,27 @@
+-- region A faire / manquand
+--[[
+Gen Nuke
+Gen emergencyGenerator
+Affichage bat
+
+]]
+--endregion
+
 local system = require("system")
+
+
 
 ----------------------------
 -- Définition des appareil
 ----------------------------
+--region Battery
 local bathighhash = hash("StructureBatteryLarge")
 local batlowhash = hash("StructureBattery")
 local lCDhash = hash("ModularDeviceLEDdisplay3")
---génération
-local PS = {
+--endregion
+--region génération
+
+local ps = {
     panelHash = hash("StructureSolarPanel"),
     dualPanelHash = hash("StructureSolarPanelDual"),
     panel1X5Hash = hash("StructureSolarPanel1x5Single"),
@@ -15,35 +29,39 @@ local PS = {
     panelHeavyHash = hash("StructureSolarPanelReinforced"),
     dualPanelHeavyHash = hash("StructureSolarPanelDualReinforced"),
     panelHeavy1X5Hash = hash("StructureSolarPanel1x5ReinforcedSingle"),
-    dualPanelHeavy1X5Hash = hash("StructureSolarPanel1x5Reinforced")
+    dualPanelHeavy1X5Hash = hash("StructureSolarPanel1x5Reinforced"),
 }
-
+local currentsp = ps.dualPanel1X5Hash
+local cabanalsolarpannel = ic.find("")
 local emergencyGenerator = hash""
 local nuclearGenerator = hash""
-local lCDSolarGen = "Display Puissance generated solar panel"
-local lCDNukeGen = "Display Puissance generated nuclear reactor"
-local lCDEmergencyGeneratorGen = "Display Puissance generated emergency reactor"
---dijoncteur amont
+local lCDSolarGen = hash("Display Puissance generated solar panel")
+local lCDNukeGen = hash("Display Puissance generated nuclear reactor")
+local lCDEmergencyGeneratorGen = hash("Display Puissance generated emergency reactor")
+
+--endregion 
+--region dijoncteur amont
 local dijoncteursolaire = ""
 local dijoncteurgenerator = ""
 local dijoncteurnuke = ""
-local lcdStateBreakerAmontSolarPanel = "Display State Breaker Amont Solar Panel"
-local lcdStateBreakerAmontgeneratedemergencyreactor = "Display State Breaker Amont generated emergency reactor"
-local lcdStateBreakerAmontnuclearreactor = "Display State Breaker Amont nuclear reactor"
-local lcdChargeBreakerAmontSolarPanel = "Display Charge Breaker Amont Solar Panel"
-local lcdChargeBreakerAmontgeneratedemergencyreactor = "Display Charge Breaker Amont generated emergency reactor"
-local lcdChargeBreakerAmontnuclearreactor = "Display Charge Breaker Amont nuclear reactor"
---bouton amont
-local ButtonOpenBreakerSolarPanel =  "ModularDeviceRoundButton"
-local ButtonCloseBreakerSolarPanel = "ModularDeviceFlipCoverButton"
-local ButtonOpenBreakerEmergencyGenerator =  "ModularDeviceRoundButton"
-local ButtonCloseBreakerEmergencyGenerator = "ModularDeviceFlipCoverButton"
-local ButtonOpenBreakerNuclearReactor =  "ModularDeviceRoundButton"
-local ButtonCloseBreakerNuclearReactor = "ModularDeviceFlipCoverButton"
-local MeterPowerGeneratedSolarPanel =  "ModularDeviceMeter3x3"
-local MeterPowerGeneratedEmergencygenerator =  "ModularDeviceMeter3x3"
-local MeterPowerGeneratedNuclearreactor =  "ModularDeviceMeter3x3"
-
+local lcdStateBreakerAmontSolarPanel = hash("Display State Breaker Amont Solar Panel")
+local lcdStateBreakerAmontgeneratedemergencyreactor = hash("Display State Breaker Amont generated emergency reactor")
+local lcdStateBreakerAmontnuclearreactor = hash("Display State Breaker Amont nuclear reactor")
+local lcdChargeBreakerAmontSolarPanel = hash("Display Charge Breaker Amont Solar Panel")
+local lcdChargeBreakerAmontgeneratedemergencyreactor = hash("Display Charge Breaker Amont generated emergency reactor")
+local lcdChargeBreakerAmontnuclearreactor = hash("Display Charge Breaker Amont nuclear reactor")
+--endregion
+--region bouton amont
+local ButtonOpenBreakerSolarPanel =  hash("ModularDeviceRoundButton")
+local ButtonCloseBreakerSolarPanel = hash("ModularDeviceFlipCoverButton")
+local ButtonOpenBreakerEmergencyGenerator =  hash("ModularDeviceRoundButton")
+local ButtonCloseBreakerEmergencyGenerator = hash("ModularDeviceFlipCoverButton")
+local ButtonOpenBreakerNuclearReactor =  hash("ModularDeviceRoundButton")
+local ButtonCloseBreakerNuclearReactor = hash("ModularDeviceFlipCoverButton")
+local MeterPowerGeneratedSolarPanel =  hash("ModularDeviceMeter3x3")
+local MeterPowerGeneratedEmergencygenerator =  hash("ModularDeviceMeter3x3")
+local MeterPowerGeneratedNuclearreactor =  hash("ModularDeviceMeter3x3")
+--endregion
 
 ----------------------------
 -- Définition des Données
@@ -52,16 +70,51 @@ local ratioBat = 0 -- Ratio Battery
 local powerReq = 0 --Power Required
 local powerAvalable = 0 --Power Avalable
 local powerAv = 0 --Power Avarage
+local powerAvalableSolar = 0
+local ratioBatlow = 0
+local ratioBathight = 0
+local powerRatioSolar = 0
+
+--init
+ic.batch_write(lCDSolarGen,system.enums.LT.Mode,2)
 
 while true do
-    --batterie
-    local ratioBathigt = ic.batch_read(bathighhash,system.enums.LT.Ratio,system.enums.LBM.Average)
-    local ratioBatlow = ic.batch_read(batlowhash,system.enums.LT.Ratio,system.enums.LBM.Average)
-    local ratioBat = (ratioBathigt*ratioBatlow)*100
-    
-    --solaire
-    for key, value in pairs(PS) do
-        local powerAvalableSolar = ic.batch_read(value,system.enums.LT.Charge,system.enums.LBM.Sum)
-    end
+    -- region batterie
 
+        local rawratioBathigt = ic.batch_read(bathighhash,system.enums.LT.Ratio,system.enums.LBM.Average)
+        if type(rawratioBathigt) == "number" then
+            ratioBathight = rawratioBathigt
+        end
+        local rawratioBatlow = ic.batch_read(batlowhash,system.enums.LT.Ratio,system.enums.LBM.Average)
+        if type(rawratioBatlow) == "number" then
+            ratioBatlow = rawratioBatlow
+        end
+        local ratioBat = (ratioBathight*ratioBatlow)*100
+
+    -- endregion 
+    -- region solaire
+
+        local rawPowAvalSp = ic.batch_read(currentsp,system.enums.LT.Charge,system.enums.LBM.Sum)
+        if type(rawPowAvalSp) == "number" then
+            powerAvalableSolar = rawPowAvalSp
+        end
+        local rawratioSp = ic.batch_read(currentsp,system.enums.LT.Ratio,system.enums.LBM.Average)
+        if type(rawratioSp) == "number" then
+            powerRatioSolar = rawratioSp*100
+        end
+        --region couleur lcd
+        if powerRatioSolar >= 75 then
+            ic.batch_write(lCDSolarGen,system.enums.LT.Color,1)
+        elseif powerRatioSolar >= 50 then
+            ic.batch_write(lCDSolarGen,system.enums.LT.Color,5)
+        elseif powerRatioSolar >= 25 then
+            ic.batch_write(lCDSolarGen,system.enums.LT.Color,3)
+        else
+            ic.batch_write(lCDSolarGen,system.enums.LT.Color,4)
+        end
+        -- endregion
+        --affichage amont
+        ic.batch_write(lCDSolarGen,system.enums.LT.Setting,powerAvalableSolar)
+
+    -- endregion  
 end
