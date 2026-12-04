@@ -5,9 +5,12 @@ local system = require("system")
 ----------------------------
 -- Définition des appareil
 ----------------------------
-local sortie_0 = 0
-local sortie_1 = 1
-local sortie_2 = 2
+local sortie_0 = 0 --P1 
+local sortie_1 = 1 --P2 
+local sortie_2 = 2 --P3 
+local sortie_3 = 3 --P1 
+local sortie_4 = 4 --P2 
+local sortie_5 = 5 --P3 
 
 ----------------------------
 -- Définition des Données
@@ -36,12 +39,23 @@ local stateAction = {
                 system.safe.write(sortie_0,LT.On,1,"sortie_0")
             end
 
+            if system.utils.try(sortie_3,LT.On)then
+                system.safe.write(sortie_3,LT.On,1,"sortie_0bis")
+            end
+
             if system.utils.try(sortie_1,LT.On)then
                 system.safe.write(sortie_1,LT.On,1,"sortie_1")
+            end
+            if system.utils.try(sortie_4,LT.On)then
+                system.safe.write(sortie_4,LT.On,1,"sortie_1bis")
             end
 
             if system.utils.try(sortie_2,LT.On)then
                 system.safe.write(sortie_2,LT.On,1,"sortie_2")
+            end
+
+            if system.utils.try(sortie_5,LT.On)then
+                system.safe.write(sortie_4,LT.On,1,"sortie_2bis")
             end
         end,
 
@@ -59,15 +73,25 @@ local stateAction = {
         enter = function ()
             if system.utils.try(sortie_0,LT.On)then
                 system.safe.write(sortie_0,LT.On,0,"sortie_0")
+            end
 
+            if system.utils.try(sortie_3,LT.On)then
+                system.safe.write(sortie_3,LT.On,0,"sortie_0bis")
             end
 
             if system.utils.try(sortie_1,LT.On)then
                 system.safe.write(sortie_1,LT.On,1,"sortie_1")
             end
+            if system.utils.try(sortie_4,LT.On)then
+                system.safe.write(sortie_4,LT.On,1,"sortie_1bis")
+            end
 
             if system.utils.try(sortie_2,LT.On)then
                 system.safe.write(sortie_2,LT.On,1,"sortie_2")
+            end
+            
+            if system.utils.try(sortie_5,LT.On)then
+                system.safe.write(sortie_4,LT.On,1,"sortie_2bis")
             end
         end,
         tick = function ()
@@ -86,12 +110,23 @@ local stateAction = {
                 system.safe.write(sortie_0,LT.On,0,"sortie_0")
             end
 
+            if system.utils.try(sortie_3,LT.On)then
+                system.safe.write(sortie_3,LT.On,0,"sortie_0bis")
+            end
+
             if system.utils.try(sortie_1,LT.On)then
                 system.safe.write(sortie_1,LT.On,0,"sortie_1")
+            end
+            if system.utils.try(sortie_4,LT.On)then
+                system.safe.write(sortie_4,LT.On,0,"sortie_1bis")
             end
 
             if system.utils.try(sortie_2,LT.On)then
                 system.safe.write(sortie_2,LT.On,1,"sortie_2")
+            end
+            
+            if system.utils.try(sortie_5,LT.On)then
+                system.safe.write(sortie_4,LT.On,1,"sortie_2bis")
             end
         end,
 
