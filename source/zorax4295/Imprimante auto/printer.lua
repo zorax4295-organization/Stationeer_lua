@@ -1,9 +1,4 @@
---Le system test et rentre bien dans l'etat empty si une ressource est manquantes
---En revanche il faut comprendre pourquoi avec un objet demandant plusieur ressource exemple astroloy sheet renvoie
---missingHash = nil
---missingQuantity = 0
---Meme si je complete avec du steel et qu'il manque que l'astroloy le problème vient pas de la il vient du fait que ses un item utilisant plusieur ressource
---L'imprimante est fonctionel se problème n'est pas bloquant dans son fonctionnement ses juste qu'il ne rentre pas dans la state empty il reste en run
+--Vider les instruction avant de les rencoder pour etre sur que l'on repart a neuf a chaque nouveau craft
 
 
 -------------------------------
@@ -95,6 +90,8 @@ local reagentToPrefab = {
 }
 local ressourceMissingInfo
 local checkResourceAvailability
+--Permet de ne pas reinitialiser le compteur lorsque l'on rerentre dans la state run de sorte à éviter de recommancer toute la liste de craft
+local repriseEmpty = false
 
 -------------------------------
 -- STATE MACHINE
@@ -108,6 +105,8 @@ local stateMachine = {
             system.safe.writeId(displayId.state, LT.Setting, pack_ascii6(state.stop), "Display state " .. printerName)
             system.safe.writeId(displayId.state, LT.Color, 4, "Display state " .. printerName)
             system.safe.writeId(printerId, LT.Activate, 0, "printer " .. printerName)
+
+            mem_clear_id(printerId)
 
             ic.net.publish("printer/event/state_changed", currentState, {
                 retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
@@ -131,6 +130,7 @@ local stateMachine = {
         enter = function ()
             system.safe.writeId(displayId.state, LT.Setting, pack_ascii6(state.run), "Display state " .. printerName)
             system.safe.writeId(displayId.state, LT.Color, 2, "Display state " .. printerName)
+            mem_clear_id(printerId)
 
             ic.net.publish("printer/event/state_changed", currentState, {
                 retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
@@ -140,12 +140,14 @@ local stateMachine = {
                 retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
                 ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
             })
-
-            quantityRestanteTotal = totalQuantity
-            currentCraftIndex = 1
-            currentCraftQuantity = 0
-            totalExportCount = 0
-            isCrafting = false
+            if not repriseEmpty then
+                quantityRestanteTotal = totalQuantity
+                currentCraftIndex = 1
+                currentCraftQuantity = 0
+                totalExportCount = 0
+                isCrafting = false
+            end
+            repriseEmpty = false
         end,
 
         tick = function ()
@@ -163,11 +165,13 @@ local stateMachine = {
 
             --Initialisation d'un nouvel élément
             if not isCrafting then
-                currentCraftQuantity = element.quantity
-                local currentCraftHash = element.recipeHash
-
+                print(system.log.time() .. "h " .. system.log.level("info") .. " : " .. system.utils.color("Purple", "Changement d'element"))
+                mem_clear_id(printerId)
                 -- Réinitialisation des compteurs de l'imprimante
                 system.safe.writeId(printerId, LT.ClearMemory, 1, printerName)
+                yield()
+                currentCraftQuantity = element.quantity
+                local currentCraftHash = element.recipeHash
 
                 -- Instruction waitInstruction OP_CODE = 3
                 mem_put_id(printerId, 0, 3)
@@ -205,11 +209,10 @@ local stateMachine = {
             else
                 progressRatio = 0
             end
-
             --Vérification des ressources manquantes
             ressourceMissingInfo = checkResourceAvailability()
             --print(system.log.time() .. "h " .. system.log.level("info") .. " : isMissingRessource = " .. system.utils.color("Yellow", tostring(ressourceMissingInfo.isMissingRessource)))
-            --print(system.log.time() .. "h " .. system.log.level("info") .. " : missingHash = " .. system.utils.color("Red", tostring(ressourceMissingInfo.missingHash)))
+            print(system.log.time() .. "h " .. system.log.level("info") .. " : missingHash = " .. system.utils.color("Red", tostring(ressourceMissingInfo.missingHash)))
             --print(system.log.time() .. "h " .. system.log.level("info") .. " : missingQuantity = " .. system.utils.color("Green", tostring(ressourceMissingInfo.missingQuantity)))
             if ressourceMissingInfo.isMissingRessource then
                 return state.empty
@@ -244,16 +247,13 @@ local stateMachine = {
                 ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
             })
         end,
-
-        exit = function ()
-            yield()
-            system.safe.writeId(stackerId, LT.Activate, 1, "Stacker " .. printerName)
-        end
     },
     [state.done] = {
         enter = function ()
             system.safe.writeId(displayId.state, LT.Setting, pack_ascii6(state.done), "Display state " .. printerName)
             system.safe.writeId(displayId.state, LT.Color, 3, "Display state " .. printerName)
+            yield()
+            system.safe.writeId(stackerId, LT.Activate, 1, "Stacker " .. printerName)
 
             ic.net.publish("printer/event/state_changed", currentState, {
                 retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
@@ -303,7 +303,11 @@ local stateMachine = {
             print(system.log.time() .. "h " .. system.log.level("info") .. " : isMissingRessource = " .. system.utils.color("Yellow", tostring(ressourceMissingInfo.isMissingRessource)))
             print(system.log.time() .. "h " .. system.log.level("info") .. " : missingHash = " .. system.utils.color("Red", tostring(ressourceMissingInfo.missingHash)))
             print(system.log.time() .. "h " .. system.log.level("info") .. " : missingQuantity = " .. system.utils.color("Green", tostring(ressourceMissingInfo.missingQuantity)))
-        end
+        end,
+
+        exit = function ()
+            repriseEmpty = true
+        end,
     },
 }
 
@@ -343,10 +347,12 @@ end
 --Test si des ressources son manquantes dans l'imprimante
 checkResourceAvailability = function()
     local rawData = mem_get_id(printerId, 54)
+    print(system.log.time() .. "h " .. system.log.level("debug") .. " : rawData = " .. system.utils.color("Orange", tostring(rawData)))
 
     if rawData ~= nil and rawData ~= 0 then
         --Extraction de l'op_code  bit 0-7
         local opCode = bit_and(rawData, 255)
+        print(system.log.time() .. "h " .. system.log.level("debug") .. " : opCode = " .. system.utils.color("Green", tostring(opCode)))
 
         if opCode == 9 then
             --Extraction de la quantité manquantes bit 8-15
@@ -359,7 +365,8 @@ checkResourceAvailability = function()
             if missingReagent >= 2147483648 then
                 missingReagent = missingReagent - 4294967296
             end
-
+            print(system.log.time() .. "h " .. system.log.level("info") .. " : hashUnsigned = " .. system.utils.color("Blue", tostring(missingReagent)))
+            print(system.log.time() .. "h " .. system.log.level("info") .. " : hashUnsigned = " .. system.utils.color("Pink", tostring(hashUnsigned)))
             local missingHash = reagentToPrefab[missingReagent]
             if missingHash ~= nil and missingHash ~= 0 then
                 return {
