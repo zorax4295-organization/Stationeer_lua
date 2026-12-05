@@ -79,6 +79,7 @@ local powerRatioSolar = 0
 ic.batch_write(lCDSolarGen,system.enums.LT.Mode,2)
 
 while true do
+    yield()
     -- region batterie
 
         local rawratioBathigt = ic.batch_read(bathighhash,system.enums.LT.Ratio,system.enums.LBM.Average)
@@ -116,5 +117,6 @@ while true do
         --affichage amont
         ic.batch_write(lCDSolarGen,system.enums.LT.Setting,powerAvalableSolar)
 
-    -- endregion  
+    -- endregion
+    
 end
