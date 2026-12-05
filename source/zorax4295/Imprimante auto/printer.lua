@@ -44,6 +44,7 @@ local state = {
     run = "RUN",
     done = "DONE",
     empty = "EMPTY",
+    usedManualy = "usedManualy",
 }
 --Liste les élément dans la liste de craft de la printer 
 --
@@ -116,6 +117,11 @@ local stateMachine = {
         end,
 
         tick = function ()
+            local isPrinterUsedManualy = system.utils.toBolean(system.safe.readId(printerId, LT.Activate, printerName))
+            if isPrinterUsedManualy then
+                return state.usedManualy
+            end
+
             local bpStartIsActivate = system.utils.toBolean(system.safe.readId(bpStart, LT.Activate, "BP Start " .. printerName))
             if bpStartIsActivate then
                 return state.run
@@ -306,6 +312,30 @@ local stateMachine = {
             repriseEmpty = true
         end,
     },
+    [state.usedManualy] = {
+        enter = function ()
+            ic.net.publish("printer/event/state_changed", currentState, {
+                retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
+                ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
+            })
+            ic.net.publish("printer/event/manual_usage_changed", true, {
+                retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
+                ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
+            })
+        end,
+        tick = function ()
+            local isPrinterUsedManualy = system.utils.toBolean(system.safe.readId(printerId, LT.Activate, printerName))
+            if not isPrinterUsedManualy then
+                return state.stop
+            end
+        end,
+        exit = function ()
+            ic.net.publish("printer/event/manual_usage_changed", false, {
+                retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
+                ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
+            })
+        end
+    }
 }
 
 --Permet de changer la state machine d'étape

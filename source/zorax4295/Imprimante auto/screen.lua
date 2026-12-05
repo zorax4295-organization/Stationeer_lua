@@ -19,11 +19,8 @@
 -- "printer/event/state_changed"                Renvoie le currentState du programme maitre
 -- "printer/event/updateActionButton"           Retour du programme maitre pour actualiser le bouton action
 -- "printer/event/progress_ratio"               Retour de la progression total de l'impression
+-- "printer/event/manual_usage_changed"         Retour sur est ce que l'imprimante est utiliser en mode manuel
 ------------------------------------------------------------------------------------------------
--------------------------------------A rajouter----------------------------------------------
---Ajouter un popup qui grise tout l'ecran et indique "Imprimante en cours d'utilisation manuel"
---Se popup n'a aucun bouton et se retire une fois l'imprimante arrêter
-
 
 
 
@@ -71,6 +68,7 @@ local state = {
     run = "RUN",
     done = "DONE",
     empty = "EMPTY",
+    usedManualy = "usedManualy",
 }
 local currentState = state.stop
 local url = {
@@ -281,6 +279,7 @@ local element = {
             tableau = {},
         },
     },
+    popup_printerUsedManualy = {},
 }
 
 ----------------------------
@@ -446,3 +445,44 @@ local function update_progress_ratio(sujet, payload, fromId, fromName, isRetaine
     element.progress.label_progress:set_props({ text = "Progression : " .. tostring(math.floor(payload)) .. "%" })
 end
 ic.net.subscribe("printer/event/progress_ratio", update_progress_ratio)
+local function setPopupVisibility(sujet, isVisible, fromId, fromName, isRetained)
+    if type(isVisible) ~= "boolean" then
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : Le payload du message réseaux [" .. system.utils.color("Yellow", sujet) .. "] n'est pas de type boolean")
+        return
+    end
+
+    --Permet d'afficher ou non le popup d'utilisation manuel de l'imprimante
+    if isVisible then
+        element.popup_printerUsedManualy.background = ui.main.surface:element({
+            id = "popup_printerUsedManualy_background", type = "panel",
+            rect = { unit = "px", x = 0, y = 0, w = 460, h = 460 },
+            props = { z_index = 0 },
+            style = {
+                bg = "#000000B3",
+            },
+        })
+        element.popup_printerUsedManualy.backgroundText = ui.main.surface:element({
+            id = "popup_printerUsedManualy_backgroundText", type = "panel",
+            rect = { unit = "px", x = 131, y = 184, w = 198, h = 92 },
+            props = { z_index = 0 },
+            style = {
+                bg = "#FFFFFF",
+            },
+        })
+        element.popup_printerUsedManualy.text = ui.main.surface:element({
+            id = "popup_printerUsedManualy_text", type = "label",
+            rect = { unit = "px", x = 131, y = 184, w = 198, h = 92 },
+            props = { text = "L’imprimante est actuellement utilisée en mode manuel", z_index = 0 },
+            style = {
+                font_size = 16,
+                color = "#000000",
+                align = "center",
+            },
+        })
+    else
+        ui.main.surface:remove("popup_printerUsedManualy_background")
+        ui.main.surface:remove("popup_printerUsedManualy_backgroundText")
+        ui.main.surface:remove("popup_printerUsedManualy_text")
+    end
+end
+ic.net.subscribe("printer/event/manual_usage_changed", setPopupVisibility)
