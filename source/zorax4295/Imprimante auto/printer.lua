@@ -4,19 +4,6 @@
 
 local system = require("system")
 
---- Entrées
-
-local bpStart = ic.find("Button start Autolathe")
-local bpStop = ic.find("Button stop Autolathe")
-
---- Sortie
-
---Liste les different Led display
-local displayId = {
-    state = ic.find("Display state Autolathe"),
-    quantity = ic.find("Display quantity Autolathe"),
-    progress = ic.find("Display progress Autolathe")
-}
 --Liste tout les nom d'imprimante
 local printerNameList = {
     autolathe = "Autolathe",
@@ -26,9 +13,23 @@ local printerNameList = {
 }
 --Nom de l'imprimante choisie
 local printerName = printerNameList.autolathe
+
+--- Entrées
+
+local bpStart = ic.find("Button start" .. printerName)
+local bpStop = ic.find("Button stop" .. printerName)
+
+--- Sortie
+
+--Liste les different Led display
+local displayId = {
+    state = ic.find("Display state" .. printerName),
+    quantity = ic.find("Display quantity" .. printerName),
+    progress = ic.find("Display progress" .. printerName)
+}
 local printerId = ic.find(printerName)
-local stackerId = ic.find("Stacker Autolathe")
-local logicNumPadId = ic.find("Enter quantity Autolathe")
+local stackerId = ic.find("Stacker " .. printerName)
+local logicNumPadId = ic.find("Enter quantity" .. printerName)
 
 ----------------------------
 -- Définition des données
