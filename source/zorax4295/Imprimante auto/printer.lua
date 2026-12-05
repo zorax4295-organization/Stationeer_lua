@@ -7,12 +7,12 @@ local system = require("system")
 --Liste tout les nom d'imprimante
 local printerNameList = {
     autolathe = "Autolathe",
-    electronics = "Électronics",
+    electronics = "Electronics",
     hydraulic = "Hydraulic",
     rocket = "Rocket",
 }
 --Nom de l'imprimante choisie
-local printerName = printerNameList.autolathe
+local printerName = printerNameList.electronics
 
 --- Entrées
 
