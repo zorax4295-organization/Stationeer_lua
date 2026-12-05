@@ -78,15 +78,15 @@ local url = {
     [state.empty] = "https://raw.githubusercontent.com/zorax4295-organization/Stationeer_lua/refs/heads/zorax4295/printer/source/zorax4295/Imprimante%20auto/image/state_empty.png",
 }
 local addElement
-local printerChipCoreName = "Server Imprimante CPU 1" --Nom de l'IC Housing de la puce de la printer
+local printerChipCoreName = "Server Imprimante CPU 2" --Nom de l'IC Housing de la puce de la printer
 local totalQuantity = 0
 local printerNameList = {
     autolathe = "Autolathe",
-    electronics = "Électronics Printer",
-    hydraulic = "Hydraulic Pipe Bender",
-    rocket = "Rocket Manufactory",
+    electronics = "Electronics",
+    hydraulic = "Hydraulic",
+    rocket = "Rocket",
 }
-local printerName = printerNameList.autolathe
+local printerName = printerNameList.electronics
 
 
 
