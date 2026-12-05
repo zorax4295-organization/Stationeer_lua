@@ -214,9 +214,6 @@ local stateMachine = {
             end
             --Vérification des ressources manquantes
             ressourceMissingInfo = checkResourceAvailability()
-            --print(system.log.time() .. "h " .. system.log.level("info") .. " : isMissingRessource = " .. system.utils.color("Yellow", tostring(ressourceMissingInfo.isMissingRessource)))
-            print(system.log.time() .. "h " .. system.log.level("info") .. " : missingHash = " .. system.utils.color("Red", tostring(ressourceMissingInfo.missingHash)))
-            --print(system.log.time() .. "h " .. system.log.level("info") .. " : missingQuantity = " .. system.utils.color("Green", tostring(ressourceMissingInfo.missingQuantity)))
             if ressourceMissingInfo.isMissingRessource then
                 return state.empty
             end
