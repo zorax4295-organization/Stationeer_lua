@@ -36,8 +36,6 @@ local logicNumPadId = ic.find("Enter quantity Autolathe")
 local LT = ic.enums.LogicType
 local nextState
 local isDebugMode = true
---Determine si des objet son présent dans la liste des objet à craft
-local objectSelected = false
 --List les different état du système
 local state = {
     stop = "STOP",
@@ -106,11 +104,11 @@ local stateMachine = {
 
             mem_clear_id(printerId)
 
-            ic.net.publish("printer/event/state_changed", currentState, {
+            ic.net.publish("printer" .. printerName .. "/event/state_changed", currentState, {
                 retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
                 ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
             })
-            ic.net.publish("printer/event/updateActionButton", "start", {
+            ic.net.publish("printer" .. printerName .. "/event/updateActionButton", "start", {
                 retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
                 ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
             })
@@ -135,11 +133,11 @@ local stateMachine = {
             system.safe.writeId(displayId.state, LT.Color, 2, "Display state " .. printerName)
             mem_clear_id(printerId)
 
-            ic.net.publish("printer/event/state_changed", currentState, {
+            ic.net.publish("printer" .. printerName .. "/event/state_changed", currentState, {
                 retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
                 ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
             })
-            ic.net.publish("printer/event/updateActionButton", "stop", {
+            ic.net.publish("printer" .. printerName .. "/event/updateActionButton", "stop", {
                 retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
                 ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
             })
@@ -240,12 +238,12 @@ local stateMachine = {
             else
                 system.safe.writeId(displayId.progress, LT.Color, 4, "Display progress Autolathe")
             end
-            ic.net.publish("printer/event/progress_ratio", progressRatio, {
+            ic.net.publish("printer" .. printerName .. "/event/progress_ratio", progressRatio, {
                 retain = true,
                 ttl = 20,
             })
             system.safe.writeId(displayId.quantity, LT.Setting, quantityRestanteTotal, "Display quantity Autolathe")
-            ic.net.publish("printer/event/quantity_restante", quantityRestanteTotal, {
+            ic.net.publish("printer" .. printerName .. "/event/quantity_restante", quantityRestanteTotal, {
                 retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
                 ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
             })
@@ -258,7 +256,7 @@ local stateMachine = {
             yield()
             system.safe.writeId(stackerId, LT.Activate, 1, "Stacker " .. printerName)
 
-            ic.net.publish("printer/event/state_changed", currentState, {
+            ic.net.publish("printer" .. printerName .. "/event/state_changed", currentState, {
                 retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
                 ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
             })
@@ -268,12 +266,12 @@ local stateMachine = {
             sleep(4)
             system.safe.writeId(displayId.progress, LT.Setting, 0, "Display progress Autolathe")
             system.safe.writeId(displayId.progress, LT.Color, 4, "Display progress Autolathe")
-            ic.net.publish("printer/event/progress_ratio", 0, {
+            ic.net.publish("printer" .. printerName .. "/event/progress_ratio", 0, {
                 retain = true,
                 ttl = 20,
             })
             system.safe.writeId(displayId.quantity, LT.Setting, 0)
-            ic.net.publish("printer/event/quantity_restante", 0, {
+            ic.net.publish("printer" .. printerName .. "/event/quantity_restante", 0, {
                 retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
                 ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
             })
@@ -285,7 +283,7 @@ local stateMachine = {
             system.safe.writeId(displayId.state, LT.Setting, pack_ascii6(state.empty), "Display state " .. printerName)
             system.safe.writeId(displayId.state, LT.Color, 6, "Display state " .. printerName)
 
-            ic.net.publish("printer/event/state_changed", currentState, {
+            ic.net.publish("printer" .. printerName .. "/event/state_changed", currentState, {
                 retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
                 ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
             })
@@ -314,11 +312,11 @@ local stateMachine = {
     },
     [state.usedManualy] = {
         enter = function ()
-            ic.net.publish("printer/event/state_changed", currentState, {
+            ic.net.publish("printer" .. printerName .. "/event/state_changed", currentState, {
                 retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
                 ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
             })
-            ic.net.publish("printer/event/manual_usage_changed", true, {
+            ic.net.publish("printer" .. printerName .. "/event/manual_usage_changed", true, {
                 retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
                 ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
             })
@@ -330,7 +328,7 @@ local stateMachine = {
             end
         end,
         exit = function ()
-            ic.net.publish("printer/event/manual_usage_changed", false, {
+            ic.net.publish("printer" .. printerName .. "/event/manual_usage_changed", false, {
                 retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
                 ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
             })
@@ -392,8 +390,7 @@ checkResourceAvailability = function()
             if missingReagent >= 2147483648 then
                 missingReagent = missingReagent - 4294967296
             end
-            print(system.log.time() .. "h " .. system.log.level("info") .. " : hashUnsigned = " .. system.utils.color("Blue", tostring(missingReagent)))
-            print(system.log.time() .. "h " .. system.log.level("info") .. " : hashUnsigned = " .. system.utils.color("Pink", tostring(hashUnsigned)))
+
             local missingHash = reagentToPrefab[missingReagent]
             if missingHash ~= nil and missingHash ~= 0 then
                 return {
@@ -435,16 +432,16 @@ local function add(fromId, fromName, payload)
         totalQuantity = value.quantity + totalQuantity
     end
 
-    ic.net.publish("printer/event/element_added", { recipeHash = recipeHashName, quantity = quantity }, {
+    ic.net.publish("printer" .. printerName .. "/event/element_added", { recipeHash = recipeHashName, quantity = quantity }, {
         retain = false, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
         ttl = 0, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
     })
-    ic.net.publish("printer/event/element_total_quantity", totalQuantity, {
+    ic.net.publish("printer" .. printerName .. "/event/element_total_quantity", totalQuantity, {
         retain = false, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
         ttl = 0, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
     })
 end
-ic.net.listen("printer/request/add", add)
+ic.net.listen("printer" .. printerName .. "/request/add", add)
 local function remove(fromId, fromName, payload)
     if #listElementCraft <=0 then
         return
@@ -456,16 +453,16 @@ local function remove(fromId, fromName, payload)
     for index, value in ipairs(listElementCraft) do --Calcule de la quantité total d'objet dans la liste
         totalQuantity = value.quantity + totalQuantity
     end
-    ic.net.publish("printer/event/element_removed", true, {
+    ic.net.publish("printer" .. printerName .. "/event/element_removed", true, {
         retain = false, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
         ttl = 0, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
     })
-    ic.net.publish("printer/event/element_total_quantity", totalQuantity, {
+    ic.net.publish("printer" .. printerName .. "/event/element_total_quantity", totalQuantity, {
         retain = false, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
         ttl = 0, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
     })
 end
-ic.net.listen("printer/request/remove", remove)
+ic.net.listen("printer" .. printerName .. "/request/remove", remove)
 local function start(fromId, fromName, payload)
     if isDebugMode then
         print(system.log.time() .. "h " .. system.log.level("debug") .. " : requete start reçue")
@@ -474,7 +471,7 @@ local function start(fromId, fromName, payload)
     nextState = state.run
     transition(nextState)
 end
-ic.net.listen("printer/request/start", start)
+ic.net.listen("printer" .. printerName .. "/request/start", start)
 local function stop(fromId, fromName, payload)
     if isDebugMode then
         print(system.log.time() .. "h " .. system.log.level("debug") .. " : requete stop reçue")
@@ -483,7 +480,7 @@ local function stop(fromId, fromName, payload)
     nextState = state.stop
     transition(nextState)
 end
-ic.net.listen("printer/request/stop", stop)
+ic.net.listen("printer" .. printerName .. "/request/stop", stop)
 
 ----------------------------
 -- Init du système

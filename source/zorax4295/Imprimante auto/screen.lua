@@ -6,20 +6,20 @@
 ---------------------------------------Objectif-------------------------------------------------
 
 ---------------------------------------Réseaux--------------------------------------------------
--- "printer/request/add" 	           Demande l'ajout d'un élément
--- "printer/request/remove"            Demande la suppresion d'un element
--- "printer/request/start"             Demande le démarage de l'impression
--- "printer/request/stop"              Demande l'arrêt de l'impression
--- "printer/event/element_added"       Renvoie le prefabName ainssi que la quantité de l'élement ajouter
--- "printer/event/element_removed"     Retour du programme maitre pour supprimer un element
+-- "printer" .. printerName .. "/request/add" 	           Demande l'ajout d'un élément
+-- "printer" .. printerName .. "/request/remove"            Demande la suppresion d'un element
+-- "printer" .. printerName .. "/request/start"             Demande le démarage de l'impression
+-- "printer" .. printerName .. "/request/stop"              Demande l'arrêt de l'impression
+-- "printer" .. printerName .. "/event/element_added"       Renvoie le prefabName ainssi que la quantité de l'élement ajouter
+-- "printer" .. printerName .. "/event/element_removed"     Retour du programme maitre pour supprimer un element
 -- Payload renvoyer : { recipeHash = recipeHash, quantity = quantity }
 
--- "printer/event/element_total_quantity"       Renvoie la quantité total d'objet à crafter ainssi que son décompte lors du craft
--- "printer/event/quantity_restante"            Renvoie la quantité restante d'objet a crafter lorsque l'imprimante est en run au total
--- "printer/event/state_changed"                Renvoie le currentState du programme maitre
--- "printer/event/updateActionButton"           Retour du programme maitre pour actualiser le bouton action
--- "printer/event/progress_ratio"               Retour de la progression total de l'impression
--- "printer/event/manual_usage_changed"         Retour sur est ce que l'imprimante est utiliser en mode manuel
+-- "printer" .. printerName .. "/event/element_total_quantity"       Renvoie la quantité total d'objet à crafter ainssi que son décompte lors du craft
+-- "printer" .. printerName .. "/event/quantity_restante"            Renvoie la quantité restante d'objet a crafter lorsque l'imprimante est en run au total
+-- "printer" .. printerName .. "/event/state_changed"                Renvoie le currentState du programme maitre
+-- "printer" .. printerName .. "/event/updateActionButton"           Retour du programme maitre pour actualiser le bouton action
+-- "printer" .. printerName .. "/event/progress_ratio"               Retour de la progression total de l'impression
+-- "printer" .. printerName .. "/event/manual_usage_changed"         Retour sur est ce que l'imprimante est utiliser en mode manuel
 ------------------------------------------------------------------------------------------------
 
 
@@ -80,11 +80,12 @@ local url = {
 local addElement
 local printerChipCoreName = "Server Imprimante CPU 1" --Nom de l'IC Housing de la puce de la printer
 local totalQuantity = 0
-local printerName = {
+local printerNameList = {
     autolathe = "Autolathe",
     electronics = "Électronics Printer",
     hydraulic = "Hydraulic Pipe Bender",
 }
+local printerName = printerNameList.autolathe
 
 
 
@@ -128,7 +129,7 @@ local element = {
     title = ui.main.surface:element({
         id = "label_title", type = "label",
         rect = { unit = "px", x = 18, y = 18, w = 425, h = 24 },
-        props = { text = printerName.autolathe, z_index = 0 },
+        props = { text = printerName, z_index = 0 },
         style = {
             font_size = 20,
             color = "#FFFFFF",
@@ -158,7 +159,7 @@ local element = {
         props = { text = "Supprimer", z_index = 0 },
         style = { bg = "#893C47", text = "#FFFFFF", font_size = 16 },
         on_click = function(playerName)
-            ic.net.send(printerChipCoreName, "printer/request/remove", true) -- Demander la suppresion d'un élément
+            ic.net.send(printerChipCoreName, "printer" .. printerName .. "/request/remove", true) -- Demander la suppresion d'un élément
         end
     }),
     button_add_element = ui.main.surface:element({
@@ -168,7 +169,7 @@ local element = {
         style = { bg = "#4565A8", text = "#FFFFFF", font_size = 16 },
         on_click = function(playerName)
             if currentState == state.stop then
-                ic.net.send(printerChipCoreName, "printer/request/add", true) -- Demander l'ajout d'un élément
+                ic.net.send(printerChipCoreName, "printer" .. printerName .. "/request/add", true) -- Demander l'ajout d'un élément
             end
         end
     }),
@@ -179,10 +180,10 @@ local element = {
         style = { bg = "#178620", text = "#FFFFFF", font_size = 16 },
         on_click = function(playerName)
             if currentState == state.stop then
-                ic.net.send(printerChipCoreName, "printer/request/start", true)
+                ic.net.send(printerChipCoreName, "printer" .. printerName .. "/request/start", true)
 
             elseif currentState == state.run then
-                ic.net.send(printerChipCoreName, "printer/request/stop", true)
+                ic.net.send(printerChipCoreName, "printer" .. printerName .. "/request/stop", true)
             end
         end
     }),
@@ -380,7 +381,7 @@ local function element_added(sujet, payload, fromId, fromName, isRetained)
     end
     addElement(payload.recipeHash, payload.quantity)
 end
-ic.net.subscribe("printer/event/element_added", element_added)
+ic.net.subscribe("printer" .. printerName .. "/event/element_added", element_added)
 
 local function element_removed(sujet, payload, fromId, fromName, isRetained)
     if type(payload) ~= "boolean" then
@@ -389,7 +390,7 @@ local function element_removed(sujet, payload, fromId, fromName, isRetained)
     end
     removeElement()
 end
-ic.net.subscribe("printer/event/element_removed", element_removed)
+ic.net.subscribe("printer" .. printerName .. "/event/element_removed", element_removed)
 
 local function update_element_total_quantity(sujet, payload, fromId, fromName, isRetained)
     if type(payload) ~= "number" then
@@ -399,7 +400,7 @@ local function update_element_total_quantity(sujet, payload, fromId, fromName, i
     totalQuantity = payload
     element.progress.label_quantity:set_props({ text = "Restant " .. totalQuantity .. "/" .. totalQuantity })
 end
-ic.net.subscribe("printer/event/element_total_quantity", update_element_total_quantity)
+ic.net.subscribe("printer" .. printerName .. "/event/element_total_quantity", update_element_total_quantity)
 local function update_element_quantityRestante(sujet, payload, fromId, fromName, isRetained)
     if type(payload) ~= "number" then
         print(system.log.time() .. "h " .. system.log.level("warn") .. " : Le payload du message réseaux [" .. system.utils.color("Yellow", sujet) .. "] n'est pas de type number")
@@ -408,7 +409,7 @@ local function update_element_quantityRestante(sujet, payload, fromId, fromName,
     local quantity = payload
     element.progress.label_quantity:set_props({ text = "Restant " .. quantity .. "/" .. totalQuantity })
 end
-ic.net.subscribe("printer/event/quantity_restante", update_element_quantityRestante)
+ic.net.subscribe("printer" .. printerName .. "/event/quantity_restante", update_element_quantityRestante)
 local function update_state(sujet, payload, fromId, fromName, isRetained)
     if type(payload) ~= "string" then
         print(system.log.time() .. "h " .. system.log.level("warn") .. " : Le payload du message réseaux [" .. system.utils.color("Yellow", sujet) .. "] n'est pas de type string")
@@ -418,7 +419,7 @@ local function update_state(sujet, payload, fromId, fromName, isRetained)
     currentState = payload
     element.state:set_props({ url = url[currentState] })
 end
-ic.net.subscribe("printer/event/state_changed", update_state)
+ic.net.subscribe("printer" .. printerName .. "/event/state_changed", update_state)
 local function updateActionButton(sujet, payload, fromId, fromName, isRetained)
     if type(payload) ~= "string" then
         print(system.log.time() .. "h " .. system.log.level("warn") .. " : Le payload du message réseaux [" .. system.utils.color("Yellow", sujet) .. "] n'est pas de type string")
@@ -435,7 +436,7 @@ local function updateActionButton(sujet, payload, fromId, fromName, isRetained)
         print(system.log.time() .. "h " .. system.log.level("warn") .. " : Argument action dans la fonction updateActionButton non reconnue")
     end
 end
-ic.net.subscribe("printer/event/updateActionButton", updateActionButton)
+ic.net.subscribe("printer" .. printerName .. "/event/updateActionButton", updateActionButton)
 local function update_progress_ratio(sujet, payload, fromId, fromName, isRetained)
     if type(payload) ~= "number" then
         print(system.log.time() .. "h " .. system.log.level("warn") .. " : Le payload du message réseaux [" .. system.utils.color("Yellow", sujet) .. "] n'est pas de type number")
@@ -444,7 +445,7 @@ local function update_progress_ratio(sujet, payload, fromId, fromName, isRetaine
     element.progress.progress_bar:set_props({ value = payload })
     element.progress.label_progress:set_props({ text = "Progression : " .. tostring(math.floor(payload)) .. "%" })
 end
-ic.net.subscribe("printer/event/progress_ratio", update_progress_ratio)
+ic.net.subscribe("printer" .. printerName .. "/event/progress_ratio", update_progress_ratio)
 local function setPopupVisibility(sujet, isVisible, fromId, fromName, isRetained)
     if type(isVisible) ~= "boolean" then
         print(system.log.time() .. "h " .. system.log.level("warn") .. " : Le payload du message réseaux [" .. system.utils.color("Yellow", sujet) .. "] n'est pas de type boolean")
@@ -485,4 +486,4 @@ local function setPopupVisibility(sujet, isVisible, fromId, fromName, isRetained
         ui.main.surface:remove("popup_printerUsedManualy_text")
     end
 end
-ic.net.subscribe("printer/event/manual_usage_changed", setPopupVisibility)
+ic.net.subscribe("printer" .. printerName .. "/event/manual_usage_changed", setPopupVisibility)
