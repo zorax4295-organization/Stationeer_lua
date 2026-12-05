@@ -16,20 +16,20 @@ local printerName = printerNameList.autolathe
 
 --- Entrées
 
-local bpStart = ic.find("Button start" .. printerName)
-local bpStop = ic.find("Button stop" .. printerName)
+local bpStart = ic.find("Button start " .. printerName)
+local bpStop = ic.find("Button stop " .. printerName)
 
 --- Sortie
 
 --Liste les different Led display
 local displayId = {
-    state = ic.find("Display state" .. printerName),
-    quantity = ic.find("Display quantity" .. printerName),
-    progress = ic.find("Display progress" .. printerName)
+    state = ic.find("Display state " .. printerName),
+    quantity = ic.find("Display quantity " .. printerName),
+    progress = ic.find("Display progress " .. printerName)
 }
 local printerId = ic.find(printerName)
 local stackerId = ic.find("Stacker " .. printerName)
-local logicNumPadId = ic.find("Enter quantity" .. printerName)
+local logicNumPadId = ic.find("Enter quantity " .. printerName)
 
 ----------------------------
 -- Définition des données
@@ -156,7 +156,7 @@ local stateMachine = {
         tick = function ()
             local bpStopIsActivate = system.utils.toBolean(system.safe.readId(bpStop, LT.Activate, "BP Stop " .. printerName))
             if bpStopIsActivate then
-                system.safe.writeId(bpStop, LT.Open, 0, "Button stop")
+                system.safe.writeId(bpStop, LT.Open, 0, "Button stop " .. printerName)
                 return state.stop
             end
 
@@ -230,21 +230,21 @@ local stateMachine = {
                 isCrafting = false
             end
 
-            system.safe.writeId(displayId.progress, LT.Setting, progressRatio / 100, "Display progress Autolathe")
+            system.safe.writeId(displayId.progress, LT.Setting, progressRatio / 100, "Display progress " .. printerName)
             if progressRatio >= 75 then
-                system.safe.writeId(displayId.progress, LT.Color, 2, "Display progress Autolathe")
+                system.safe.writeId(displayId.progress, LT.Color, 2, "Display progress " .. printerName)
             elseif progressRatio >= 50 then
-                system.safe.writeId(displayId.progress, LT.Color, 5, "Display progress Autolathe")
+                system.safe.writeId(displayId.progress, LT.Color, 5, "Display progress " .. printerName)
             elseif progressRatio >= 25 then
-                system.safe.writeId(displayId.progress, LT.Color, 3, "Display progress Autolathe")
+                system.safe.writeId(displayId.progress, LT.Color, 3, "Display progress " .. printerName)
             else
-                system.safe.writeId(displayId.progress, LT.Color, 4, "Display progress Autolathe")
+                system.safe.writeId(displayId.progress, LT.Color, 4, "Display progress " .. printerName)
             end
             ic.net.publish("printer" .. printerName .. "/event/progress_ratio", progressRatio, {
                 retain = true,
                 ttl = 20,
             })
-            system.safe.writeId(displayId.quantity, LT.Setting, quantityRestanteTotal, "Display quantity Autolathe")
+            system.safe.writeId(displayId.quantity, LT.Setting, quantityRestanteTotal, "Display quantity " .. printerName)
             ic.net.publish("printer" .. printerName .. "/event/quantity_restante", quantityRestanteTotal, {
                 retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
                 ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
@@ -266,13 +266,13 @@ local stateMachine = {
 
         tick = function ()
             sleep(4)
-            system.safe.writeId(displayId.progress, LT.Setting, 0, "Display progress Autolathe")
-            system.safe.writeId(displayId.progress, LT.Color, 4, "Display progress Autolathe")
+            system.safe.writeId(displayId.progress, LT.Setting, 0, "Display progress " .. printerName)
+            system.safe.writeId(displayId.progress, LT.Color, 4, "Display progress " .. printerName)
             ic.net.publish("printer" .. printerName .. "/event/progress_ratio", 0, {
                 retain = true,
                 ttl = 20,
             })
-            system.safe.writeId(displayId.quantity, LT.Setting, 0)
+            system.safe.writeId(displayId.quantity, LT.Setting, 0, "Display quantity " .. printerName)
             ic.net.publish("printer" .. printerName .. "/event/quantity_restante", 0, {
                 retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
                 ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
@@ -294,7 +294,7 @@ local stateMachine = {
         tick = function ()
             local bpStopIsActivate = system.utils.toBolean(system.safe.readId(bpStop, LT.Activate, "BP Stop " .. printerName))
             if bpStopIsActivate then
-                system.safe.writeId(bpStop, LT.Open, 0, "Button stop")
+                system.safe.writeId(bpStop, LT.Open, 0, "Button stop " .. printerName)
                 return state.stop
             end
 
@@ -303,9 +303,11 @@ local stateMachine = {
                 return state.run
             end
 
-            print(system.log.time() .. "h " .. system.log.level("info") .. " : isMissingRessource = " .. system.utils.color("Yellow", tostring(ressourceMissingInfo.isMissingRessource)))
-            print(system.log.time() .. "h " .. system.log.level("info") .. " : missingHash = " .. system.utils.color("Red", tostring(ressourceMissingInfo.missingHash)))
-            print(system.log.time() .. "h " .. system.log.level("info") .. " : missingQuantity = " .. system.utils.color("Green", tostring(ressourceMissingInfo.missingQuantity)))
+            if isDebugMode then
+                print(system.log.time() .. "h " .. system.log.level("info") .. " : isMissingRessource = " .. system.utils.color("Yellow", tostring(ressourceMissingInfo.isMissingRessource)))
+                print(system.log.time() .. "h " .. system.log.level("info") .. " : missingHash = " .. system.utils.color("Red", tostring(ressourceMissingInfo.missingHash)))
+                print(system.log.time() .. "h " .. system.log.level("info") .. " : missingQuantity = " .. system.utils.color("Green", tostring(ressourceMissingInfo.missingQuantity)))
+            end
         end,
 
         exit = function ()
@@ -374,12 +376,10 @@ end
 --Test si des ressources son manquantes dans l'imprimante
 checkResourceAvailability = function()
     local rawData = mem_get_id(printerId, 54)
-    print(system.log.time() .. "h " .. system.log.level("debug") .. " : rawData = " .. system.utils.color("Orange", tostring(rawData)))
 
     if rawData ~= nil and rawData ~= 0 then
         --Extraction de l'op_code  bit 0-7
         local opCode = bit_and(rawData, 255)
-        print(system.log.time() .. "h " .. system.log.level("debug") .. " : opCode = " .. system.utils.color("Green", tostring(opCode)))
 
         if opCode == 9 then
             --Extraction de la quantité manquantes bit 8-15
@@ -425,9 +425,9 @@ end
 ----------------------------
 
 local function add(fromId, fromName, payload)
-    local recipeHash = system.safe.readId(printerId, LT.RecipeHash, "Printer" .. printerName)
+    local recipeHash = system.safe.readId(printerId, LT.RecipeHash, "Printer " .. printerName)
     local recipeHashName = prefab_name(recipeHash)
-    local quantity = system.safe.readId(logicNumPadId, LT.Setting, "Logic Num Pad Enter quantity Autolathe")
+    local quantity = system.safe.readId(logicNumPadId, LT.Setting, "Logic Num Pad Enter quantity " .. printerName)
     table.insert(listElementCraft, { recipeHashName = recipeHashName, quantity = quantity, recipeHash = recipeHash })
     totalQuantity = 0
     for index, value in ipairs(listElementCraft) do --Calcule de la quantité total d'objet dans la liste
@@ -488,9 +488,9 @@ ic.net.listen("printer" .. printerName .. "/request/stop", stop)
 -- Init du système
 ----------------------------
 
-system.safe.writeId(displayId.state, LT.Mode, 10, "Display state Autolathe")
-system.safe.writeId(displayId.progress, LT.Mode, 1, "Display progress Autolathe")
-system.safe.writeId(bpStop, LT.Color, 4, "Button stop")
+system.safe.writeId(displayId.state, LT.Mode, 10, "Display state " .. printerName)
+system.safe.writeId(displayId.progress, LT.Mode, 1, "Display progress " .. printerName)
+system.safe.writeId(bpStop, LT.Color, 4, "Button stop " .. printerName)
 --Execute une première fois la fonction enter de l'étape initial
 if stateMachine[currentState].enter then
     stateMachine[currentState].enter()
