@@ -84,6 +84,7 @@ local printerNameList = {
     autolathe = "Autolathe",
     electronics = "Électronics Printer",
     hydraulic = "Hydraulic Pipe Bender",
+    rocket = "Rocket Manufactory",
 }
 local printerName = printerNameList.autolathe
 
