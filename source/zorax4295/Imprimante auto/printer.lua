@@ -12,7 +12,7 @@ local printerNameList = {
     rocket = "Rocket",
 }
 --Nom de l'imprimante choisie
-local printerName = printerNameList.electronics
+local printerName = printerNameList.autolathe
 
 --- Entrées
 
@@ -425,20 +425,33 @@ local function add(fromId, fromName, payload)
     local recipeHash = system.safe.readId(printerId, LT.RecipeHash, "Printer " .. printerName)
     local recipeHashName = prefab_name(recipeHash)
     local quantity = system.safe.readId(logicNumPadId, LT.Setting, "Logic Num Pad Enter quantity " .. printerName)
-    table.insert(listElementCraft, { recipeHashName = recipeHashName, quantity = quantity, recipeHash = recipeHash })
-    totalQuantity = 0
-    for index, value in ipairs(listElementCraft) do --Calcule de la quantité total d'objet dans la liste
-        totalQuantity = value.quantity + totalQuantity
-    end
+    --Permet de plafoné la quantity à 255
+    quantity = math.min(quantity, 255)
 
-    ic.net.publish("printer" .. printerName .. "/event/element_added", { recipeHash = recipeHashName, quantity = quantity }, {
-        retain = false, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
-        ttl = 0, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
-    })
-    ic.net.publish("printer" .. printerName .. "/event/element_total_quantity", totalQuantity, {
-        retain = false, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
-        ttl = 0, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
-    })
+    if quantity > 0 then
+        table.insert(listElementCraft, { recipeHashName = recipeHashName, quantity = quantity, recipeHash = recipeHash })
+
+        totalQuantity = 0
+        for index, value in ipairs(listElementCraft) do --Calcule de la quantité total d'objet dans la liste
+            totalQuantity = value.quantity + totalQuantity
+        end
+
+        ic.net.publish("printer" .. printerName .. "/event/element_added", { recipeHash = recipeHashName, quantity = quantity }, {
+            retain = false, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
+            ttl = 0, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
+        })
+        ic.net.publish("printer" .. printerName .. "/event/element_total_quantity", totalQuantity, {
+            retain = false, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
+            ttl = 0, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
+        })
+    else
+        print(system.log.time() .. "h " .. system.log.level("warn") ..
+            " : Quantité saisie invalide ("..
+            system.utils.color("Red", tostring(quantity)) ..
+            ")! Valeur attendu : " ..
+            system.utils.color("Yellow", "quantity > 0")
+        )
+    end
 end
 ic.net.listen("printer" .. printerName .. "/request/add", add)
 local function remove(fromId, fromName, payload)
