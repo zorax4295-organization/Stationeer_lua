@@ -133,7 +133,6 @@ local stateMachine = {
         enter = function ()
             system.safe.writeId(displayId.state, LT.Setting, pack_ascii6(state.run), "Display state " .. printerName)
             system.safe.writeId(displayId.state, LT.Color, 2, "Display state " .. printerName)
-            mem_clear_id(printerId)
 
             ic.net.publish("printer" .. printerName .. "/event/state_changed", currentState, {
                 retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
