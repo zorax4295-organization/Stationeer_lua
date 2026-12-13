@@ -303,6 +303,7 @@ local stateMachine = {
 
             ressourceMissingInfo = checkResourceAvailability()
             if not ressourceMissingInfo.isMissingRessource then
+                repriseEmpty = true
                 return state.run
             end
 
@@ -311,10 +312,6 @@ local stateMachine = {
                 print(system.log.time() .. "h " .. system.log.level("info") .. " : missingHash = " .. system.utils.color("Red", tostring(ressourceMissingInfo.missingHash)))
                 print(system.log.time() .. "h " .. system.log.level("info") .. " : missingQuantity = " .. system.utils.color("Green", tostring(ressourceMissingInfo.missingQuantity)))
             end
-        end,
-
-        exit = function ()
-            repriseEmpty = true
         end,
     },
     [state.usedManualy] = {
