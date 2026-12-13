@@ -197,13 +197,20 @@ local stateMachine = {
             --Quantité d'objet sortie par l'imprimante pour l'element actuel
             local exportCount = system.safe.readId(printerId, LT.ExportCount, printerName)
 
+            -- Lecture de la progression de l'objet actuellement fabriqué
+            local currentItemCompletionRatio = system.safe.readId(printerId, LT.CompletionRatio, printerName)
+
+            -- Un objet vient de sortir (exportCount a changé depuis le dernier tick) ou l'élément est fini :
+            -- le ratio lu est encore celui de l'objet sorti, on le remet à 0
+            if element.quantity - exportCount ~= currentCraftQuantity or exportCount >= element.quantity then
+                currentItemCompletionRatio = 0
+            end
+
             -- Calcul de la quantité restante pour l'élément actuel
             currentCraftQuantity = element.quantity - exportCount
             -- Quantité restante au total
             quantityRestanteTotal = totalQuantity - totalExportCount - exportCount
 
-            -- Lecture de la progression de l'objet actuellement fabriqué
-            local currentItemCompletionRatio = system.safe.readId(printerId, LT.CompletionRatio, printerName)
 
             if totalQuantity > 0 then --Evite la division par 0
                 -- Calcul de la progression globale en pourcentage
