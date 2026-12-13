@@ -515,6 +515,10 @@ else
         "n'existe pas !"
     )
 end
+ic.net.publish("printer" .. printerName .. "/event/restart", true, {
+    retain = false, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
+    ttl = 0, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
+})
 
 while true do
 

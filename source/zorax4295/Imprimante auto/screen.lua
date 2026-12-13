@@ -20,9 +20,10 @@
 -- "printer" .. printerName .. "/event/updateActionButton"           Retour du programme maitre pour actualiser le bouton action
 -- "printer" .. printerName .. "/event/progress_ratio"               Retour de la progression total de l'impression
 -- "printer" .. printerName .. "/event/manual_usage_changed"         Retour sur est ce que l'imprimante est utiliser en mode manuel
+-- "printer" .. printerName .. "/event/restart"                      Fait redemarer le programme de l'ensemble des écran
 ------------------------------------------------------------------------------------------------
 
-
+::restart::
 
 
 -----------------------------------------------------
@@ -87,6 +88,7 @@ local printerNameList = {
     rocket = "Rocket",
 }
 local printerName = printerNameList.autolathe
+local restartDemended = false
 
 
 
@@ -490,3 +492,18 @@ local function setPopupVisibility(sujet, isVisible, fromId, fromName, isRetained
     end
 end
 ic.net.subscribe("printer" .. printerName .. "/event/manual_usage_changed", setPopupVisibility)
+local function restart(sujet, payload, fromId, fromName, isRetained)
+    if type(payload) ~= "boolean" then
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : Le payload du message réseaux [" .. system.utils.color("Yellow", sujet) .. "] n'est pas de type boolean")
+        return
+    end
+    restartDemended = true
+end
+ic.net.subscribe("printer" .. printerName .. "/event/restart", restart)
+
+while true do
+    if restartDemended then
+        goto restart
+    end
+    yield()
+end
