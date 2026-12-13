@@ -160,7 +160,9 @@ local element = {
         props = { text = "Supprimer", z_index = 0 },
         style = { bg = "#893C47", text = "#FFFFFF", font_size = 16 },
         on_click = function(playerName)
-            ic.net.send(printerChipCoreName, "printer" .. printerName .. "/request/remove", true) -- Demander la suppresion d'un élément
+            if currentState == state.stop then
+                ic.net.send(printerChipCoreName, "printer" .. printerName .. "/request/remove", true) -- Demander la suppresion d'un élément
+            end
         end
     }),
     button_add_element = ui.main.surface:element({
