@@ -234,6 +234,42 @@ function system.utils.toBolean(value)
     return false
 end
 
+--Permet de tester si une variable vaut NaN
+---@param value any
+---@return boolean
+function system.utils.isNaN(value)
+    if value ~= value then
+        return true
+    end
+    return false
+end
+
+--Permet de retourner le nombre a envoyer dans le LT Mode
+---@param mode "Default" | "Percent" | "Power" | "Kelvin" | "Celsius" | "Meters" | "Credits" | "Seconds" | "Minutes" | "Days" | "String" | "Fahrenheit" | "Litres" | "Mol" | "Pa" | "Newtons" | "Degrees"
+---@return integer 0-16
+function system.utils.displayMode(mode)
+    local modeList = {
+        Default = 0,
+        Percent = 1,
+        Power = 2,
+        Kelvin = 3,
+        Celsius = 4,
+        Meters = 5,
+        Credits = 6,
+        Seconds = 7,
+        Minutes = 8,
+        Days = 9,
+        String = 10,
+        Fahrenheit = 11,
+        Litres = 12,
+        Mol = 13,
+        Pa = 14,
+        Newtons = 15,
+        Degrees = 16,
+    }
+    return modeList[mode]
+end
+
 --Condition pour tester si une valeur se trouve plus ou moin dans une plage absolut
 ---@param min number
 ---@param max number
