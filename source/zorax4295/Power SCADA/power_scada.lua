@@ -13,27 +13,37 @@ local system = require("system")
 
 local button = {
     solarPanel = {
-        open = ic.find("Button Open Breaker Solar Panel"),
-        close = ic.find("Button Close Breaker Solar Panel"),
+        openId = ic.find("Button Open Breaker Solar Panel"),
+        closeId = ic.find("Button Close Breaker Solar Panel"),
     },
     emergcyGenerator = {
-        open = ic.find("Button Open Breaker Emergency Generator"),
-        close = ic.find("Button Close Breaker Emergency Generator"),
+        openId = ic.find("Button Open Breaker Emergency Generator"),
+        closeId = ic.find("Button Close Breaker Emergency Generator"),
     },
     nuclearReactor = {
-        open = ic.find("Button Open Breaker Nuclear Reactor"),
-        close = ic.find("Button Close Breaker Nuclear Reactor"),
+        openId = ic.find("Button Open Breaker Nuclear Reactor"),
+        closeId = ic.find("Button Close Breaker Nuclear Reactor"),
     },
 }
 local solarPanelHash = {
-    panel = hash("StructureSolarPanel"),
-    dualPanel = hash("StructureSolarPanelDual"),
-    panel1X5 = hash("StructureSolarPanel1x5Single"),
-    dualPanel1X5 = hash("StructureSolarPanel1x5"),
-    panelHeavy = hash("StructureSolarPanelReinforced"),
-    dualPanelHeavy = hash("StructureSolarPanelDualReinforced"),
-    panelHeavy1X5 = hash("StructureSolarPanel1x5ReinforcedSingle"),
-    dualPanelHeavy1X5 = hash("StructureSolarPanel1x5Reinforced"),
+    panelHash = hash("StructureSolarPanel"),
+    dualPanelHash = hash("StructureSolarPanelDual"),
+    panel1X5Hash = hash("StructureSolarPanel1x5Single"),
+    dualPanel1X5Hash = hash("StructureSolarPanel1x5"),
+    panelHeavyHash = hash("StructureSolarPanelReinforced"),
+    dualPanelHeavyHash = hash("StructureSolarPanelDualReinforced"),
+    panelHeavy1X5Hash = hash("StructureSolarPanel1x5ReinforcedSingle"),
+    dualPanelHeavy1X5Hash = hash("StructureSolarPanel1x5Reinforced"),
+}
+local breaker = {
+    heavy = {
+        solarPanelId = ic.find("Heavy Circuit Breaker solar panel"),
+        nuclearReactorId = ic.find("Heavy Circuit Breaker nuclear reactor"),
+        emergcyGeneratorId = ic.find("Heavy Circuit Breaker emergency generator"),
+        network_AId = ic.find("Heavy Circuit Breaker net A"),
+        network_BId = ic.find("Heavy Circuit Breaker net B"),
+        network_CId = ic.find("Heavy Circuit Breaker net C"),
+    }
 }
 --#endregion
 --#region Sortie
@@ -41,8 +51,8 @@ local solarPanelHash = {
 local meter = {
     PGenerated = {
         solarPanelId = ic.find("Meter Power Generated Solar Panel"),
-        emergcyGenerator = ic.find("Meter Power Generated Emergency generator"),
-        nuclearReactor = ic.find("Meter Power Generated Nuclear Reactor"),
+        emergcyGeneratorId = ic.find("Meter Power Generated Emergency generator"),
+        nuclearReactorId = ic.find("Meter Power Generated Nuclear Reactor"),
     }
 }
 local display = {
@@ -68,26 +78,26 @@ local display = {
         puissanceId = ic.find("Display Puissance Generated Nuclear Reactor"),
     },
     mainBattery = {
-        charge = ic.find("Display Battery Charge"),
-        energy = ic.find("Display Battery Energy"),
-        autonomie = ic.find("Display Battery Autonomie"),
+        chargeId = ic.find("Display Battery Charge"),
+        energyId = ic.find("Display Battery Energy"),
+        autonomieId = ic.find("Display Battery Autonomie"),
     },
     network_A = {
         breaker = {
-            state = ic.find("Display State Breaker Aval Net A"),
-            charge = ic.find("Display Charge Breaker Aval Net A"),
+            stateId = ic.find("Display State Breaker Aval Net A"),
+            chargeId = ic.find("Display Charge Breaker Aval Net A"),
         },
     },
     network_B = {
         breaker = {
-            state = ic.find("Display State Breaker Aval Net B"),
-            charge = ic.find("Display Charge Breaker Aval Net B"),
+            stateId = ic.find("Display State Breaker Aval Net B"),
+            chargeId = ic.find("Display Charge Breaker Aval Net B"),
         },
     },
     network_C = {
         breaker = {
-            state = ic.find("Display State Breaker Aval Net C"),
-            charge = ic.find("Display Charge Breaker Aval Net C"),
+            stateId = ic.find("Display State Breaker Aval Net C"),
+            chargeId = ic.find("Display Charge Breaker Aval Net C"),
         },
     },
 }
@@ -146,6 +156,16 @@ local function updatePuissanceSolarPanel()
     --#endregion
     system.safe.writeId(display.solarPanel.puissanceId, LT.Setting, PGeneratedSolarPanel, "Display Puissance Generated Solar Panel")
     system.safe.writeId(meter.PGenerated.solarPanelId, LT.Setting, ratioSolarPanel, "Meter Power Generated Solar Panel")
+end
+local function updateBreakerSolarPanel()
+    local breakerState = system.safe.readId(breaker.heavy.solarPanelId, LT.Mode, "Heavy Circuit Breaker solar panel")
+    if breakerState == 0 then
+        system.safe.writeId(display.solarPanel.breaker.stateId, LT.Setting, pack_ascii6("Ouvert"), "Display State Breaker Amont Solar Panel")
+    elseif breakerState == 1 then
+        system.safe.writeId(display.solarPanel.breaker.stateId, LT.Setting, pack_ascii6("Tripped"), "Display State Breaker Amont Solar Panel")
+    else
+        system.safe.writeId(display.solarPanel.breaker.stateId, LT.Setting, pack_ascii6("Fermé"), "Display State Breaker Amont Solar Panel")
+    end
 end
 
 
