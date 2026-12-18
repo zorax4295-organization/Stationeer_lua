@@ -49,6 +49,7 @@ local sorterId = {
     nickel = ic.find("Sorter - Nickel"),
     silver = ic.find("Sorter - Silver"),
     cobalt = ic.find("Sorter - Cobalt"),
+    uranium = ic.find("Sorter - Uranium")
 }
 local silo = {
     iron = {id = ic.find("Silo - Iron"), quantity = 0},
@@ -60,6 +61,7 @@ local silo = {
     nickel = {id = ic.find("Silo - Nickel"), quantity = 0},
     silver = {id = ic.find("Silo - Silver"), quantity = 0},
     cobalt = {id = ic.find("Silo - Cobalt"), quantity = 0},
+    uranium = {id = ic.find("Silo - Uranium"), quantity = 0},
 }
 local stackerId = {
     iron = ic.find("Stacker - Iron"),
@@ -71,6 +73,7 @@ local stackerId = {
     nickel = ic.find("Stacker - Nickel"),
     silver = ic.find("Stacker - Silver"),
     cobalt = ic.find("Stacker - Cobalt"),
+    uranium = ic.find("Stacker - Uranium")
 }
 local valveSiloOut = {
     iron = ic.find("Chute Valve - Iron"),
@@ -82,6 +85,7 @@ local valveSiloOut = {
     nickel = ic.find("Chute Valve - Nickel"),
     silver = ic.find("Chute Valve - Silver"),
     cobalt = ic.find("Chute Valve - Cobalt"),
+    uranium = ic.find("Chute Valve - Uranium")
 }
 local sorterOresId = ic.find("Logic Sorter ores")
 local sorterBeltsId = ic.find("Logic Sorter belts")
@@ -106,6 +110,7 @@ local ores = {
     nickel = {hash = hash("ItemNickelOre"), operationEqual = 0, operationNotEqual = 0},
     silver = {hash = hash("ItemSilverOre"), operationEqual = 0, operationNotEqual = 0},
     cobalt = {hash = hash("ItemCobaltOre"), operationEqual = 0, operationNotEqual = 0},
+    uranium = {hash = hash("ItemUraniumOre"), operationEqual = 0, operationNotEqual = 0},
 }
 local belts = {
     miningBelt = {hash = hash("ItemMiningBeltMKII"), operationEqual = 0},
@@ -173,33 +178,43 @@ ic.net.register("silo/ores_request", function(payload, fromId, fromName)
     end
     print(system.log.time() .. "h " .. system.log.level("debug") .. " : ores request reçue.")
     for index, value in ipairs(payload) do
-        print(system.log.time() .. "h " .. system.log.level("debug") .. " : oresType = " .. value.type)
-        print(system.log.time() .. "h " .. system.log.level("debug") .. " : quantity = " .. value.quantity)
+        if type(value) == "table" then
+            print(system.log.time() .. "h " .. system.log.level("debug") .. " : oresType = " .. tostring(value.type))
+            print(system.log.time() .. "h " .. system.log.level("debug") .. " : quantity = " .. tostring(value.quantity))
+        else
+            print(system.log.time() .. "h " .. system.log.level("debug") .. " : L'élément à l'index " .. tostring(index) .. " invalide (" .. type(value) .. ")")
+        end
     end
 
     for index, value in ipairs(payload) do
+        if type(value) ~= "table" then
+            print(system.log.time() .. "h " .. system.log.level("warn") .. " : L'élément à l'index " .. system.utils.color("Yellow", tostring(index)) .. " n'est pas une table")
+            retour[tostring(index)] = false
+            goto nextIndex
+        end
+
         do --Test si le model de donné dans payload est correct
             if type(value.type) ~= "string" then
                 print(system.log.time() .. "h " .. system.log.level("warn") .. " : Le type de minerais n'est pas un string a l'index " .. system.utils.color("Yellow", tostring(index)))
-                retour[value.type] = false
+                retour[tostring(value.type)] = false
                 goto nextIndex
             elseif ores[value.type] == nil then -- test si le type de minerais est valide en se basant sur les clé de la table ores
                 print(system.log.time() .. "h " .. system.log.level("warn") .. " : Le type de minerais n'est pas valide a l'index " .. system.utils.color("Yellow", tostring(index)) .. " valeur actuel : " .. system.utils.color("Yellow", value.type))
-                retour[value.type] = false
+                retour[tostring(value.type)] = false
                 goto nextIndex
             end
 
             if type(value.quantity) ~= "number" then
                 print(system.log.time() .. "h " .. system.log.level("warn") .. " : La quantiter de minerais n'est pas un nombre a l'index " .. system.utils.color("Yellow", tostring(index)))
-                retour[value.type] = false
+                retour[tostring(value.type)] = false
                 goto nextIndex
             elseif value.quantity % 1 ~= 0 then -- Test si la quantity est bien un nombre entier
                 print(system.log.time() .. "h " .. system.log.level("warn") .. " : La quantiter de minerais n'est pas un nombre entier a l'index " .. system.utils.color("Yellow", tostring(index) .. "le type attentu est un nombre entier"))
-                retour[value.type] = false
+                retour[tostring(value.type)] = false
                 goto nextIndex
             elseif value.quantity <= 0 then
                 print(system.log.time() .. "h " .. system.log.level("warn") .. " : La quantiter de minerais est <= 0 a l'index " .. system.utils.color("Yellow", tostring(index)) .. "valeur attendu > 0")
-                retour[value.type] = false
+                retour[tostring(value.type)] = false
                 goto nextIndex
             end
         end
@@ -210,10 +225,10 @@ ic.net.register("silo/ores_request", function(payload, fromId, fromName)
 
         if quantity < value.quantity then
             print(system.log.time() .. "h " .. system.log.level("warn") .. " : Quantity de minerais de " .. system.utils.color("Yellow", value.type) .. " insuffisante")
-            retour[value.type] = false
+            retour[tostring(value.type)] = false
             goto nextIndex
         end
-        retour[value.type] = true
+        retour[tostring(value.type)] = true
 
         system.safe.writeId(valveSiloOutId, LT.Setting, value.quantity, "Chute Valve Left - " .. system.utils.color("Yellow", value.type))
         system.safe.writeId(valveSiloOutId, LT.Open, quantity, "Chute Valve Left - " .. system.utils.color("Yellow", value.type))
