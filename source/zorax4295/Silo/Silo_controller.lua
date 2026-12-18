@@ -73,15 +73,15 @@ local stackerId = {
     cobalt = ic.find("Stacker - Cobalt"),
 }
 local valveSiloOut = {
-    iron = ic.find("Chute Valve Left - Iron"),
-    copper = ic.find("Chute Valve Left - Copper"),
-    gold = ic.find("Chute Valve Left - Gold"),
-    silicon = ic.find("Chute Valve Left - Silicon"),
-    coal = ic.find("Chute Valve Left - Coal"),
-    lead = ic.find("Chute Valve Left - Lead"),
-    nickel = ic.find("Chute Valve Left - Nickel"),
-    silver = ic.find("Chute Valve Left - Silver"),
-    cobalt = ic.find("Chute Valve Left - Cobalt"),
+    iron = ic.find("Chute Valve - Iron"),
+    copper = ic.find("Chute Valve - Copper"),
+    gold = ic.find("Chute Valve - Gold"),
+    silicon = ic.find("Chute Valve - Silicon"),
+    coal = ic.find("Chute Valve - Coal"),
+    lead = ic.find("Chute Valve - Lead"),
+    nickel = ic.find("Chute Valve - Nickel"),
+    silver = ic.find("Chute Valve - Silver"),
+    cobalt = ic.find("Chute Valve - Cobalt"),
 }
 local sorterOresId = ic.find("Logic Sorter ores")
 local sorterBeltsId = ic.find("Logic Sorter belts")
@@ -293,17 +293,11 @@ while true do
     refreshQuantitySilo()
     checkLoader()
     do --Publie les quantity de minerais
-        ic.net.publish("silo/ores_quantity", {
-            iron = silo.iron.quantity,
-            copper = silo.copper.quantity,
-            gold = silo.gold.quantity,
-            silicon = silo.silicon.quantity,
-            coal = silo.coal.quantity,
-            lead = silo.lead.quantity,
-            nickel = silo.nickel.quantity,
-            silver = silo.silver.quantity,
-            cobalt = silo.cobalt.quantity,
-        }, {
+        local quantityList = {}
+        for name, value in pairs(silo) do
+            quantityList[name] = value.quantity
+        end
+        ic.net.publish("silo/ores_quantity", quantityList, {
             retain = true, --Mémorise le dernier message publié pour ce sujet. Tout nouvel abonné recevra immédiatement cette valeur même si elle a été publiée avant son abonnement.
             ttl = 20, --Temps de conservation du message retenu, en secondes. Après expiration, le message n'est plus distribué aux nouveaux abonnés.
         })
