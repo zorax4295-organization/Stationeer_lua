@@ -276,6 +276,7 @@ for key, id in pairs(valveSiloOut) do
     system.safe.writeId(id, LT.On, 1, "Valve Silo Out - " .. key)
     system.safe.writeId(id, LT.Lock, 0, "Valve Silo Out - " .. key)
     system.safe.writeId(id, LT.Setting, 0, "Valve Silo Out - " .. key)
+    system.safe.writeId(id, LT.Open, 0, "Valve Silo Out - " .. key)
 end
 
 do
