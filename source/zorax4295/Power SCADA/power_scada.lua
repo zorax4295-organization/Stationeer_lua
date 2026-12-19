@@ -130,7 +130,7 @@ local function updatePuissanceSolarPanel()
             PGeneratedSolarPanel = PGeneratedSolarPanel + rowPGenerated
         end
         --#endregion
-        --#region Lecture ratioTotal solarPanel
+        --#region Lecture Puissance Max solarPanel
         local rowMaxPower = ic.batch_read(hash, LT.Maximum, LBM.Sum)
         maxPower = maxPower + rowMaxPower
         --#endregion
