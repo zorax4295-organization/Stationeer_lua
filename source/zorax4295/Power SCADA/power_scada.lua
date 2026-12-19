@@ -136,7 +136,7 @@ local function updatePuissanceSolarPanel()
         --#endregion
     end
 
-    --#region Empeche la division par 0
+    --#region Empeche la division par 0 et calcule du ratio total des panneau solair
     if maxPower > 0 then
         ratioSolarPanel = PGeneratedSolarPanel / maxPower
     else
