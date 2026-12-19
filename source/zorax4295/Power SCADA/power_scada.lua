@@ -78,7 +78,7 @@ local display = {
         puissanceId = ic.find("Display Puissance Generated Nuclear Reactor"),
     },
     mainBattery = {
-        chargeId = ic.find("Display Battery Charge"),
+        chargeId = ic.find("Display Battery Ratio"),
         energyId = ic.find("Display Battery Energy"),
         autonomieId = ic.find("Display Battery Autonomie"),
     },
