@@ -16,11 +16,27 @@
 --mem_put_id(sorterId, 0, ResolvedCableOperation)
 --Chaque adress mémoire peut contenir une instruction on peut avoir 32 adress au maximum donc 32 instruction allant de l'adress 0-31
 -----------------------Model request ores RPC-------------------------
----{
----    {type = "iron", quantity = 50},
----    {type = "copper", quantity = 100},
----}
----Sujet : "silo/ores_request"
+--[[
+{
+    {type = "iron", quantity = 50},
+    {type = "copper", quantity = 100},
+}
+Sujet : "silo/ores_request"
+Possibilité de valeur de retour de la request
+1) Tout est valide et le stock est suffisant :
+{ iron = true, copper = true }
+2) Stock insuffisant ou quantité invalide (non nombre, non entier, <= 0), le type étant valide :
+{ iron = false, copper = true }
+3) Type de minerai inconnu, par exemple {type = "plutonium", quantity = 10}
+{ plutonium = false }
+4) Élément qui n'est pas une table, par exemple {"iron", 42}
+{ ["1"] = false, ["2"] = false }
+5) type absent ou pas un string :
+{ ["nil"] = false }       -- type absent
+{ ["42"] = false }        -- type = 42
+{ ["true"] = false }      -- type = true
+{ ["table: 0x..."] = false } -- type = table
+--]]
 ----------------------------------------------------------------------
 ---Nom de la puce lua : Housing silo OS
 ----------------------------------------------------------------------
