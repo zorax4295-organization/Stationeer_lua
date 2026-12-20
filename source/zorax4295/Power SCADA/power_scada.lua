@@ -158,6 +158,7 @@ local function updatePuissanceSolarPanel()
     system.safe.writeId(meter.PGenerated.solarPanelId, LT.Setting, ratioSolarPanel, "Meter Power Generated Solar Panel")
 end
 local function updateBreakerSolarPanel()
+    --#region Actualisation du state
     local breakerState = system.safe.readId(breaker.heavy.solarPanelId, LT.Mode, "Heavy Circuit Breaker solar panel")
     if breakerState == 0 then
         system.safe.writeId(display.solarPanel.breaker.stateId, LT.Setting, pack_ascii6("Ouvert"), "Display State Breaker Amont Solar Panel")
@@ -166,6 +167,20 @@ local function updateBreakerSolarPanel()
     else
         system.safe.writeId(display.solarPanel.breaker.stateId, LT.Setting, pack_ascii6("Fermé"), "Display State Breaker Amont Solar Panel")
     end
+    --#endregion
+
+    --#region Actualisation de la charge
+
+    local breakerPowerActual = system.safe.readId(breaker.heavy.solarPanelId, LT.PowerActual, "Heavy Circuit Breaker solar panel")
+    local breakerSetting = system.safe.readId(breaker.heavy.solarPanelId, LT.Setting, "Heavy Circuit Breaker solar panel")
+    local ratioCharge = 0
+    if breakerSetting > 0 then
+        ratioCharge = breakerPowerActual / breakerSetting
+    else
+        ratioCharge = 0
+    end
+    system.safe.writeId(display.solarPanel.breaker.chargeId, LT.Setting, ratioCharge, "Display Charge Breaker Amont Solar Panel")
+    --#endregion
 end
 
 
@@ -176,12 +191,15 @@ end
 --#region
 
 system.safe.writeId(display.solarPanel.puissanceId, LT.Mode, system.utils.displayMode("Power"))
+system.safe.writeId(display.solarPanel.breaker.stateId, LT.Mode, system.utils.displayMode("String"), "Display State Breaker Amont Solar Panel")
+system.safe.writeId(display.solarPanel.breaker.chargeId, LT.Mode, system.utils.displayMode("Power"), "Display Charge Breaker Amont Solar Panel")
 --#endregion
 
 
 
 while true do
     updatePuissanceSolarPanel()
+    updateBreakerSolarPanel()
 
     yield()
 end
