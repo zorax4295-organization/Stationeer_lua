@@ -104,7 +104,15 @@ local elements = {
                 10
             )
         end
-    })
+    }),
+    buttonRequestAccess = ui.main.surface:element({
+        id = "buttonRequestAccess", type = "button",
+        rect = { unit = "px", x = 200, y = 200, w = 150, h = 25 },
+        props = { text = "Demander l'accès", z_index = 0 },
+        style = { bg = "#000000", text = "#FFFFFF", font_size = 14 },
+        on_click = function(playerName)
+        end
+    }),
 }
 
 while true do
