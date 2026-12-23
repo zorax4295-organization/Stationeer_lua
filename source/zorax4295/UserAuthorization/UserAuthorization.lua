@@ -117,11 +117,11 @@ ic.net.register("AUTH/CHECK", function(payload, fromId, fromName)
     end
     --#endregion
 
-    --Test si le level est bien compris entre 1 et 4
-    if not system.utils.inRangeAbsolute(1, 4, payload.level) then
+    --Test si le level est bien compris entre 1 et 4 et est bien un nombre entier
+    if payload.level % 1 ~= 0 or not system.utils.inRangeAbsolute(1, 4, payload.level) then
         return {
             isSuccess = false,
-            raison = "payload.level n'est pas dans la plage [1-4] dans le message réseau AUTH/CHECK",
+            raison = "payload.level n'est pas dans la plage [1-4] dans le message réseau " .. system.utils.color("Yellow", "AUTH/CHECK") .. " Valeur attendue 1-2-3-4",
         }
     end
 

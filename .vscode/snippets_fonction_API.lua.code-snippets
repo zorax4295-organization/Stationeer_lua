@@ -276,7 +276,7 @@
 		"prefix": "net.request",
 		"body": [
 			"ic.net.request(${1:target}, ${2:sujet}, ${3:payload},",
-			"    function(payload, fromId, fromName)",
+			"    function(ok, payload, err, fromId, fromName)",
 			"        ${0}",
 			"    end,",
 			"    10",
