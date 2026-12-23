@@ -1,7 +1,13 @@
 --region--------------------Schéma d'encodage des utilisateur-------------------------
 --[[
 | 0-? | USER_NAME | BYTE_? |
+| 0-? | USER_NAME | BYTE_? |
+| 0-? | USER_NAME | BYTE_? |
 | 0-? | USER_PERM | BYTE_? |
+
+La memoire interne a une capacité de 512 adress
+
+sauvgarde des utilisateur disponible sous le sujet "userPerms/userName"
 --]]
 --endregion------------------------------------------------------------------------------
 
@@ -48,7 +54,21 @@ local accessLevelList = {
 -- Définition des function
 ----------------------------
 
-local function encodeUserPerm()
+---@param userName string Pseudo de l'utilisateur
+---@param userPerm integer Niveau d'accréditation (1 à 4)
+local function saveUserPerm(userName, userPerm)
+    local userData = {
+        userName = userName,
+        userPerm = userPerm,
+    }
+
+    local isOk, valueOrError = pcall(util.json.encode, userData)
+    if isOk then
+        ic.persist.set("userPerms/" .. userName, valueOrError)
+    else
+        print(system.log.time() .. "h " .. system.log.level("fatal") .. " : Echec de la sauvgarde des données")
+        error(valueOrError)
+    end
 end
 
 
@@ -59,16 +79,57 @@ end
 ic.net.register("AUTH/CHECK", function(payload, fromId, fromName)
     --#region Gere les type de payload
     if type(payload) ~= "table" then
-        print(system.log.time() .. "h " .. system.log.level("warn") .. " : " .. system.utils.color("Green", "payload") .. " n'est pas une table dans le message réseau " .. system.utils.color("Yellow", "AUTH/CHECK"))
+        --#region log
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
+            system.utils.color("Green", "payload") ..
+            " n'est pas une table dans le message réseau " ..
+            system.utils.color("Yellow", "AUTH/CHECK")
+        )
+        --#endregion
+        return {
+            isSuccess = false,
+            raison = "payload n'est pas une table dans le message réseau AUTH/CHECK",
+        }
     elseif type(payload.userName) ~= "string" then
-        print(system.log.time() .. "h " .. system.log.level("warn") .. " : " .. system.utils.color("Green", "payload.userName") .. " n'est pas une string dans le message réseau " .. system.utils.color("Yellow", "AUTH/CHECK"))
+        --#region log
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
+            system.utils.color("Green", "payload.userName") ..
+            " n'est pas un string dans le message réseau " ..
+            system.utils.color("Yellow", "AUTH/CHECK")
+        )
+        --#endregion
+        return {
+            isSuccess = false,
+            raison = "payload.userName n'est pas un string dans le message réseau AUTH/CHECK",
+        }
     elseif type(payload.level) ~= "number" then
-        print(system.log.time() .. "h " .. system.log.level("warn") .. " : " .. system.utils.color("Green", "payload.level") .. " n'est pas un nombre dans le message réseau " .. system.utils.color("Yellow", "AUTH/CHECK"))
+        --#region log
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
+            system.utils.color("Green", "payload.level") ..
+            " n'est pas un nombre dans le message réseau " ..
+            system.utils.color("Yellow", "AUTH/CHECK")
+        )
+        --#endregion
+        return {
+            isSuccess = false,
+            raison = "payload.level n'est pas un nombre dans le message réseau AUTH/CHECK",
+        }
     end
     --#endregion
 
-    encodeUserPerm()
-    return
+    --Test si le level est bien compris entre 1 et 4
+    if not system.utils.inRangeAbsolute(1, 4, payload.level) then
+        return {
+            isSuccess = false,
+            raison = "payload.level n'est pas dans la plage [1-4] dans le message réseau AUTH/CHECK",
+        }
+    end
+
+    saveUserPerm(payload.userName, payload.level)
+    return {
+        isSuccess = true,
+        raison = "",
+    }
 end)
 
 
