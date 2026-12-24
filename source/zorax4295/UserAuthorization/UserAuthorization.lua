@@ -76,7 +76,7 @@ end
 -- reception message réseau
 -----------------------------------------------------
 
-ic.net.register("AUTH/CHECK", function(payload, fromId, fromName)
+ic.net.register("AUTH/REGISTER", function(payload, fromId, fromName)
     --#region Gere les type de payload
     if type(payload) ~= "table" then
         --#region log
@@ -130,6 +130,11 @@ ic.net.register("AUTH/CHECK", function(payload, fromId, fromName)
         isSuccess = true,
         raison = "",
     }
+end)
+
+ic.net.register("AUTH/CHECK", function(payload, fromId, fromName)
+    
+    return
 end)
 
 

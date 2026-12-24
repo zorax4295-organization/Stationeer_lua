@@ -90,7 +90,7 @@ local elements = {
         props = { text = "Envoyer", z_index = 0 },
         style = { bg = "#000000", text = "#FFFFFF", font_size = 14 },
         on_click = function(playerName)
-            ic.net.request(userAuthorizationProgramName, "AUTH/CHECK", {
+            ic.net.request(userAuthorizationProgramName, "AUTH/REGISTER", {
                     userName = userName,
                     level = userLevel,
                 },
