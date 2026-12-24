@@ -1,13 +1,10 @@
---region--------------------Schéma d'encodage des utilisateur-------------------------
+--region--------------------Format des données sauvgarde-------------------------
 --[[
-| 0-? | USER_NAME | BYTE_? |
-| 0-? | USER_NAME | BYTE_? |
-| 0-? | USER_NAME | BYTE_? |
-| 0-? | USER_PERM | BYTE_? |
-
-La memoire interne a une capacité de 512 adress
-
 sauvgarde des utilisateur disponible sous le sujet "userPerms/userName"
+{
+    userName = userName,
+    userPerm = userPerm,
+}
 --]]
 --endregion------------------------------------------------------------------------------
 
@@ -24,29 +21,27 @@ local system = require("system")
 -- Définition des données
 ----------------------------
 
-local LT = ic.enums.LogicType
-
 --Liste les diffenrent niveau d'accès disponible
 local accessLevelList = {
-    user = {
+    {
         string = "USER",
         level = 1,
-        comment = "Utilisateur standart"
+        comment = "Accès aux fonctionnalités de base"
     },
-    moderator = {
+    {
         string = "MODERATOR",
         level = 2,
-        comment = "Utilisateur standart"
+        comment = "Accès aux fonctions de gestion des programmes non critiques"
     },
-    admin = {
+    {
         string = "ADMIN",
         level = 3,
-        comment = "Utilisateur standart"
+        comment = "Accès aux fonctions de gestion des programmes critiques"
     },
-    root = {
+    {
         string = "ROOT",
         level = 4,
-        comment = "Utilisateur standart"
+        comment = "Accès complet à l'ensemble des programmes et fonctionnalités"
     },
 }
 
@@ -65,10 +60,62 @@ local function saveUserPerm(userName, userPerm)
     local isOk, valueOrError = pcall(util.json.encode, userData)
     if isOk then
         ic.persist.set("userPerms/" .. userName, valueOrError)
+        return {
+            isSuccess = true,
+            raison = "",
+        }
     else
-        print(system.log.time() .. "h " .. system.log.level("fatal") .. " : Echec de la sauvgarde des données")
-        error(valueOrError)
+        print(system.log.time() .. "h " .. system.log.level("fatal") .. tostring(valueOrError))
+        return {
+            isSuccess = false,
+            raison = tostring(valueOrError),
+        }
     end
+end
+---@param userName string
+local function loadUserPerm(userName)
+    if not ic.persist.has("userPerms/" .. userName) then
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : Echec du chargement des donnés, userName n'existe pas")
+        return {
+            isSuccess = false,
+            raison = "Echec du chargement des donnés, userName n'existe pas",
+            userName = userName,
+            userPass = false,
+            userPerm = 0,
+        }
+    end
+
+    local rawData = ic.persist.get("userPerms/" .. userName)
+    if type(rawData) ~= "string" then
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : Echec du chargement des donnés, les données obtenue ne sont pas de type string")
+        return {
+            isSuccess = false,
+            raison = "Echec du chargement des donnés, les données obtenue ne sont pas de type string",
+            userName = userName,
+            userPass = false,
+            userPerm = 0,
+        }
+    end
+
+    local isOk, data = pcall(util.json.decode, rawData)
+
+    if not isOk then
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : Echec du chargement des donnés, erreur : " .. system.utils.color("Yellow", data))
+        return {
+            isSuccess = false,
+            raison = tostring(data),
+            userName = userName,
+            userPass = false,
+            userPerm = 0,
+        }
+    end
+    return {
+        isSuccess = true,
+        raison = "",
+        userName = data.userName,
+        userPass = false,
+        userPerm = data.userPerm,
+    }
 end
 
 
@@ -83,12 +130,78 @@ ic.net.register("AUTH/REGISTER", function(payload, fromId, fromName)
         print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
             system.utils.color("Green", "payload") ..
             " n'est pas une table dans le message réseau " ..
+            system.utils.color("Yellow", "AUTH/REGISTER")
+        )
+        --#endregion
+        return {
+            isSuccess = false,
+            raison = "payload n'est pas une table dans le message réseau AUTH/REGISTER",
+        }
+    elseif type(payload.userName) ~= "string" then
+        --#region log
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
+            system.utils.color("Green", "payload.userName") ..
+            " n'est pas un string dans le message réseau " ..
+            system.utils.color("Yellow", "AUTH/REGISTER")
+        )
+        --#endregion
+        return {
+            isSuccess = false,
+            raison = "payload.userName n'est pas un string dans le message réseau AUTH/REGISTER",
+        }
+    elseif type(payload.userLevel) ~= "number" then
+        --#region log
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
+            system.utils.color("Green", "payload.userLevel") ..
+            " n'est pas un nombre dans le message réseau " ..
+            system.utils.color("Yellow", "AUTH/REGISTER")
+        )
+        --#endregion
+        return {
+            isSuccess = false,
+            raison = "payload.userLevel n'est pas un nombre dans le message réseau AUTH/REGISTER",
+        }
+    end
+    --#endregion
+
+    --Test si le level est bien compris entre 1 et 4 et est bien un nombre entier
+    if payload.userLevel % 1 ~= 0 or not system.utils.inRangeAbsolute(1, #accessLevelList, payload.userLevel) then
+        return {
+            isSuccess = false,
+            raison = "payload.userLevel n'est pas dans la plage [1-" .. #accessLevelList .. "] dans le message réseau " .. system.utils.color("Yellow", "AUTH/REGISTER"),
+        }
+    end
+
+    local retour = saveUserPerm(payload.userName, payload.userLevel)
+    if not retour.isSuccess then
+        return {
+            isSuccess = false,
+            raison = retour.raison,
+        }
+    end
+
+    return {
+        isSuccess = true,
+        raison = "",
+    }
+end)
+
+ic.net.register("AUTH/CHECK", function(payload, fromId, fromName)
+    --#region Gere les type de payload
+    if type(payload) ~= "table" then
+        --#region log
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
+            system.utils.color("Green", "payload") ..
+            " n'est pas une table dans le message réseau " ..
             system.utils.color("Yellow", "AUTH/CHECK")
         )
         --#endregion
         return {
             isSuccess = false,
             raison = "payload n'est pas une table dans le message réseau AUTH/CHECK",
+            userName = "",
+            userPass = false,
+            userPerm = 0,
         }
     elseif type(payload.userName) ~= "string" then
         --#region log
@@ -101,40 +214,51 @@ ic.net.register("AUTH/REGISTER", function(payload, fromId, fromName)
         return {
             isSuccess = false,
             raison = "payload.userName n'est pas un string dans le message réseau AUTH/CHECK",
+            userName = "",
+            userPass = false,
+            userPerm = 0,
         }
-    elseif type(payload.level) ~= "number" then
+    elseif type(payload.requiredLevel) ~= "number" then
         --#region log
         print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
-            system.utils.color("Green", "payload.level") ..
+            system.utils.color("Green", "payload.requiredLevel") ..
             " n'est pas un nombre dans le message réseau " ..
             system.utils.color("Yellow", "AUTH/CHECK")
         )
         --#endregion
         return {
             isSuccess = false,
-            raison = "payload.level n'est pas un nombre dans le message réseau AUTH/CHECK",
+            raison = "payload.requiredLevel n'est pas un nombre dans le message réseau AUTH/CHECK",
+            userName = "",
+            userPass = false,
+            userPerm = 0,
         }
     end
     --#endregion
 
     --Test si le level est bien compris entre 1 et 4 et est bien un nombre entier
-    if payload.level % 1 ~= 0 or not system.utils.inRangeAbsolute(1, 4, payload.level) then
+    if payload.requiredLevel % 1 ~= 0 or not system.utils.inRangeAbsolute(1, #accessLevelList, payload.requiredLevel) then
         return {
             isSuccess = false,
-            raison = "payload.level n'est pas dans la plage [1-4] dans le message réseau " .. system.utils.color("Yellow", "AUTH/CHECK") .. " Valeur attendue 1-2-3-4",
+            raison = "payload.requiredLevel n'est pas dans la plage [1-" .. #accessLevelList .. "] dans le message réseau " .. system.utils.color("Yellow", "AUTH/CHECK"),
+            userName = "",
+            userPass = false,
+            userPerm = 0,
         }
     end
 
-    saveUserPerm(payload.userName, payload.level)
+    local retour = loadUserPerm(payload.userName)
+    if not retour.isSuccess then
+        return retour
+    end
+
     return {
         isSuccess = true,
         raison = "",
+        userName = retour.userName,
+        userPass = retour.userPerm >= payload.requiredLevel,
+        userPerm = retour.userPerm,
     }
-end)
-
-ic.net.register("AUTH/CHECK", function(payload, fromId, fromName)
-    
-    return
 end)
 
 

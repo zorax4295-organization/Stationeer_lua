@@ -92,7 +92,7 @@ local elements = {
         on_click = function(playerName)
             ic.net.request(userAuthorizationProgramName, "AUTH/REGISTER", {
                     userName = userName,
-                    level = userLevel,
+                    userLevel = userLevel,
                 },
                 function(ok, payload, err, fromId, fromName)
                     if payload.isSuccess then
@@ -111,6 +111,22 @@ local elements = {
         props = { text = "Demander l'accès", z_index = 0 },
         style = { bg = "#000000", text = "#FFFFFF", font_size = 14 },
         on_click = function(playerName)
+            ic.net.request(userAuthorizationProgramName, "AUTH/CHECK", {
+                userName = userName,
+                requiredLevel = userLevel,
+            },
+                function(ok, payload, err, fromId, fromName)
+                    if payload.isSuccess then
+                        print(system.log.time() .. "h " .. system.log.level("info") .. " : " .. system.utils.color("Green", "Success"))
+                        print(system.log.time() .. "h " .. system.log.level("info") .. " : userName : " .. payload.userName)
+                        print(system.log.time() .. "h " .. system.log.level("info") .. " : userPass : " .. tostring(payload.userPass))
+                        print(system.log.time() .. "h " .. system.log.level("info") .. " : userPerm : " .. tostring(payload.userPerm))
+                    else
+                        print(system.log.time() .. "h " .. system.log.level("info") .. " : " .. system.utils.color("Red", "Faill") .. " Raison : " .. payload.raison)
+                    end
+                end,
+                10
+            )
         end
     }),
 }
