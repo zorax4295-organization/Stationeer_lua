@@ -11,7 +11,7 @@ sauvgarde des utilisateur disponible sous le sujet "userPerms/userName"
 --region Enregistrer un utilisateur
 --[[
 sujet : "AUTH/REGISTER"
-model : {
+Valeur a envoyer : {
     userName = string,
     userLevel = integer, -- Level a attribuer au joueur Valeur comprise entre 1 et le nombre d'accreditation dans la table accessLevelList
 }
@@ -25,7 +25,7 @@ Valeur de retour : {
 --region Demander si un joueur a l'accreditation necessaire
 --[[
 sujet : "AUTH/CHECK"
-mode : {
+Valeur a envoyer : {
     userName = string,
     requiredLevel = integer, -- Level demander par le programmes Valeur comprise entre 1 et le nombre d'accreditation dans la table accessLevelList
 }
@@ -35,6 +35,18 @@ Valeur de retour : {
     userName = retour.userName,                          -- Contient le pseudo reelement enregistrer
     userPass = retour.userPerm >= payload.requiredLevel, -- Est ce que le joueur a une accreditation suffisante par rapport a celle demander
     userPerm = retour.userPerm,                          -- Contient l'accreditation reelement enregitrer
+}
+--]]
+--endregion
+
+--region Demande la suppresion d'un utilisateur
+--[[
+sujet : "AUTH/CHECK"
+Valeur a envoyer : userName -- un string
+Valeur de retour : {
+    isSuccess = isSuccess, -- Est ce que la suppresion de l'utilisateur à reussie
+    isUserExist = isUserExist, -- Est ce que l'utilisateur existe avant la tentative de suppresion
+    raison = string, -- Si isSuccess==false ou isUserExist==false alors raison contient le message d'erreur
 }
 --]]
 --endregion
@@ -290,6 +302,45 @@ ic.net.register("AUTH/CHECK", function(payload, fromId, fromName)
         userName = retour.userName,
         userPass = retour.userPerm >= payload.requiredLevel,
         userPerm = retour.userPerm,
+    }
+end)
+ic.net.register("AUTH/DELETE", function(userName, fromId, fromName)
+    if type(userName) ~= "string" then
+        --#region log
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
+            system.utils.color("Green", "userName") ..
+            " n'est pas un string dans le message réseau " ..
+            system.utils.color("Yellow", "AUTH/DELETE")
+        )
+        --#endregion
+        return {
+            isSuccess = false,
+            raison = "userName n'est pas un string dans le message réseau AUTH/DELETE",
+        }
+    end
+
+    local isUserExist = ic.persist.has("userPerms/" .. userName)
+    if not isUserExist then
+        return {
+            isSuccess = true,
+            isUserExist = isUserExist,
+            raison = "L'utilisateur n'existe pas",
+        }
+    end
+
+    local isSuccess = ic.persist.delete("userPerms/" .. userName)
+    if not isSuccess then
+        return {
+            isSuccess = isSuccess,
+            isUserExist = isUserExist,
+            raison = "Inconnue",
+        }
+    end
+
+    return {
+        isSuccess = isSuccess,
+        isUserExist = isUserExist,
+        raison = "",
     }
 end)
 

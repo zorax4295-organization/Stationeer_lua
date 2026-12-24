@@ -129,6 +129,26 @@ local elements = {
             )
         end
     }),
+    buttonDeleteUser = ui.main.surface:element({
+        id = "buttonDeleteUser", type = "button",
+        rect = { unit = "px", x = 50, y = 300, w = 150, h = 25 },
+        props = { text = "Delete user", z_index = 0 },
+        style = { bg = "#000000", text = "#FFFFFF", font_size = 14 },
+        on_click = function(playerName)
+            ic.net.request(userAuthorizationProgramName, "AUTH/DELETE", userName,
+                function(ok, payload, err, fromId, fromName)
+                    if not payload.isUserExist then
+                        print(system.log.time() .. "h " .. system.log.level("info") .. " : " .. system.utils.color("Red", "Faill") .. " Raison : " .. payload.raison)
+                    elseif payload.isSuccess then
+                        print(system.log.time() .. "h " .. system.log.level("info") .. " : " .. system.utils.color("Green", "Success"))
+                    else
+                        print(system.log.time() .. "h " .. system.log.level("info") .. " : " .. system.utils.color("Red", "Faill") .. " Raison : " .. payload.raison)
+                    end
+                end,
+                10
+            )
+        end
+    })
 }
 
 while true do
