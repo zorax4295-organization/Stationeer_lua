@@ -1,4 +1,4 @@
---region--------------------Format des données sauvgarde-------------------------
+--region-----------------------Format des données sauvgarde------------------------------
 --[[
 sauvgarde des utilisateur disponible sous le sujet "userPerms/userName"
 {
@@ -6,6 +6,38 @@ sauvgarde des utilisateur disponible sous le sujet "userPerms/userName"
     userPerm = userPerm,
 }
 --]]
+--endregion------------------------------------------------------------------------------
+--region-------------Format des données a envoyer dans les fonction réseau---------------
+--region Enregistrer un utilisateur
+--[[
+sujet : "AUTH/REGISTER"
+model : {
+    userName = string,
+    userLevel = integer, -- Level a attribuer au joueur Valeur comprise entre 1 et le nombre d'accreditation dans la table accessLevelList
+}
+Valeur de retour : {
+    isSuccess = true, -- Est ce que l'enregistrement a reussie ?
+    raison = string, -- Si isSuccess==false alors raison contient le message d'erreur
+}
+--]]
+--endregion
+
+--region Demander si un joueur a l'accreditation necessaire
+--[[
+sujet : "AUTH/CHECK"
+mode : {
+    userName = string,
+    requiredLevel = integer, -- Level demander par le programmes Valeur comprise entre 1 et le nombre d'accreditation dans la table accessLevelList
+}
+Valeur de retour : {
+    isSuccess = true,                                    -- Est ce que le programmes a reussie a charger les données utilisateur
+    raison = "",                                         -- Si isSuccess==false alors raison contient le message d'erreur
+    userName = retour.userName,                          -- Contient le pseudo reelement enregistrer
+    userPass = retour.userPerm >= payload.requiredLevel, -- Est ce que le joueur a une accreditation suffisante par rapport a celle demander
+    userPerm = retour.userPerm,                          -- Contient l'accreditation reelement enregitrer
+}
+--]]
+--endregion
 --endregion------------------------------------------------------------------------------
 
 
