@@ -73,7 +73,7 @@ local outputScrollViewDef = {
 
     lines = {}
 }
-local addLine
+local addLines
 
 
 -----------------------------------------------------
@@ -228,7 +228,11 @@ local tempButton = ui.main.surface:element({
     props = { text = "ajouter line", z_index = 0 },
     style = { bg = "#0334155F172A", text = "#FFFFFF", font_size = 14 },
     on_click = function(playerName)
-        addLine("test de nouvelle ligne pour un nouveau programme de terminal qui permet d'exectuer des commande personaliser pour n'importe quelle programme affin de tester la longeur des ligne dans la scrolle view")
+        addLines({
+            "ligne 1",
+            "ligne 2",
+            "ligne 3",
+        })
     end
 })
 
@@ -236,7 +240,8 @@ local tempButton = ui.main.surface:element({
 -- Définition des function
 ----------------------------
 
-addLine = function(text)
+--Permet de creer 1 seul ligne dans la scrollView output
+local function addLine(text)
     --#region Mesurage de la taille du texte sur la ligne
     --#region Syntaxe
     --[[
@@ -276,4 +281,14 @@ addLine = function(text)
 
     outputScrollViewDef.contentHeight = outputScrollViewDef.contentHeight + textSize.h + outputScrollViewDef.lineSpacing
     elements.output.scrollView:set_props({ content_height = tostring(outputScrollViewDef.contentHeight) })
+end
+
+--[[Permet de créer plusieur ligne dans la scrollView output a partire d'une table
+
+structure de la table : { "texteLine_1", "texteLine_2", ...}]]
+---@param lineListe table
+addLines = function(lineListe)
+    for index, text in ipairs(lineListe) do
+        addLine(text)
+    end
 end
