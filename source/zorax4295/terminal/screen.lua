@@ -289,6 +289,6 @@ structure de la table : { "texteLine_1", "texteLine_2", ...}]]
 ---@param lineListe table
 addLines = function(lineListe)
     for index, text in ipairs(lineListe) do
-        addLine(text)
+        addLine(tostring(text))
     end
 end
