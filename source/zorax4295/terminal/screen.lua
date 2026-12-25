@@ -1,3 +1,20 @@
+--[[
+Chaque utilisateur a son propre terminal sur sa tablet
+Le programme de la tablet demande si le joeur est acrediter aupres du programme userAuthorization
+Pas besoin de mot de passe on recupère directement le pseudo du joueur qui a clicker sur le bouton se connecter
+
+Ensuite le joueur est connecter on a donc recupèrer le level d'acreditation du joueur
+Lorsqu'il envoie une commande on transmet au programme maitre le terminal une puce qui n'est pas un écran
+- La commande et ses parametre
+- Le level d'acreditation
+Le programme maitre regarde ensuite si le joueur a un level >= a celui de la commande
+Si oui alors elle est executé sinon on renvoie a l'ecran niveau insuffisant
+]]
+
+
+
+
+
 -----------------------------------------------------
 -- import de la librairie
 -----------------------------------------------------
@@ -188,3 +205,9 @@ local elements = {
         })
     },
 }
+
+
+----------------------------
+-- Définition des function
+----------------------------
+
