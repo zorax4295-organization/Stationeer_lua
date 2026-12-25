@@ -69,6 +69,7 @@ local outputScrollViewDef = {
     contentHeight = 0,
     maxContentHeight = 5000,
     margeDroite = 10, --Espace vide entre la fin de la zone de texte et la poigné de la scroll view sur la droite
+    margeGauche = 10, --Espace vide entre l'origine X de la scrollView et l'origine X du label
 
     lines = {}
 }
@@ -260,8 +261,9 @@ addLine = function(text)
         id = id, type = "label",
         rect = {
             unit = "px",
-            x = 0, y = origin_y,
-            w = elements.output.scrollView.rect.w - outputScrollViewDef.margeDroite,
+            x = outputScrollViewDef.margeGauche,
+            y = origin_y,
+            w = elements.output.scrollView.rect.w - outputScrollViewDef.margeDroite - outputScrollViewDef.margeGauche,
             h = textSize.h
         },
         props = { text = text, z_index = 1 },
