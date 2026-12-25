@@ -11,6 +11,11 @@ Le programme maitre regarde ensuite si le joueur a un level >= a celui de la com
 Si oui alors elle est executé sinon on renvoie a l'ecran niveau insuffisant
 ]]
 
+-----A faire
+--[[
+- Rajouter le system dans la fonction addLine qui permet de supprimer les ligne qui depasse la    outputScrollViewDef.maxContentHeight  soit 5000 au moment de l'ecriture du commentaire
+]]
+
 
 
 
@@ -54,9 +59,20 @@ local levelList = {
     admin = "admin",
     root = "root",
 }
-local level = levelList.admin
+local level = levelList.user
+--Determine les parametre dans la scrollView
+local outputScrollViewDef = {
+    lineCount = 0,
+    fontSize = 11,
+    lineSpacing = 2,
 
+    contentHeight = 0,
+    maxContentHeight = 5000,
+    margeDroite = 10, --Espace vide entre la fin de la zone de texte et la poigné de la scroll view sur la droite
 
+    lines = {}
+}
+local addLine
 
 
 -----------------------------------------------------
@@ -146,7 +162,7 @@ local elements = {
             id = "scrollView_output", type = "scrollview",
             rect = { unit = "px", x = 0, y = 26, w = 440, h = 284 },
             props = {
-                content_height = "500" --Hauteur totale du contenu déroulable en pixels (par défaut 500)
+                content_height = "0" --Hauteur totale du contenu déroulable en pixels (par défaut 500)
             },
             style = {
                 bg = "#080E12",
@@ -205,9 +221,57 @@ local elements = {
         })
     },
 }
-
+local tempButton = ui.main.surface:element({
+    id = "tempbutton", type = "button",
+    rect = { unit = "px", x = 0, y = 0, w = 100, h = 30 },
+    props = { text = "ajouter line", z_index = 0 },
+    style = { bg = "#0334155F172A", text = "#FFFFFF", font_size = 14 },
+    on_click = function(playerName)
+        addLine("test de nouvelle ligne pour un nouveau programme de terminal qui permet d'exectuer des commande personaliser pour n'importe quelle programme affin de tester la longeur des ligne dans la scrolle view")
+    end
+})
 
 ----------------------------
 -- Définition des function
 ----------------------------
 
+addLine = function(text)
+    --#region Mesurage de la taille du texte sur la ligne
+    --#region Syntaxe
+    --[[
+        - text : texte à mesurer.
+        - maxWidth : largeur maximale en pixels (0 = aucune limite).
+        - fontSize : taille de la police (16 par défaut).
+        - wrap : active ou désactive le retour automatique à la ligne (true par défaut si maxWidth > 0).
+    ]]
+    --#endregion
+    local textSize = ui.main.surface:measure_text(text, elements.output.scrollView.rect.w - outputScrollViewDef.margeDroite, outputScrollViewDef.fontSize, true)
+    --#endregion
+
+    --orine de le ligne donc en haut a gauche de la ligne la ou elle commence
+    local origin_y = outputScrollViewDef.contentHeight
+    --Nombre de ligne actuellement contenue dans la scrollViewAprès ajout de la nouvelle ligne
+    outputScrollViewDef.lineCount = outputScrollViewDef.lineCount + 1
+    --id de la nouvelle ligne
+    local id = "terminal_line_output_" .. outputScrollViewDef.lineCount
+
+    -- Création de la ligne
+    outputScrollViewDef.lines[outputScrollViewDef.lineCount] = elements.output.scrollView:element({
+        id = id, type = "label",
+        rect = {
+            unit = "px",
+            x = 0, y = origin_y,
+            w = elements.output.scrollView.rect.w - outputScrollViewDef.margeDroite,
+            h = textSize.h
+        },
+        props = { text = text, z_index = 1 },
+        style = {
+            font_size = outputScrollViewDef.fontSize,
+            color = "#FFFFFF",
+            align = "left",
+        },
+    })
+
+    outputScrollViewDef.contentHeight = outputScrollViewDef.contentHeight + textSize.h + outputScrollViewDef.lineSpacing
+    elements.output.scrollView:set_props({ content_height = tostring(outputScrollViewDef.contentHeight) })
+end
