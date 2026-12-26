@@ -60,6 +60,7 @@ local levelList = {
 }
 local level = levelList.user
 local userAuthorizationProgramName = "IC Housing User Authorisation"
+local terminalMaitreName = "IC Housing terminal"
 --Determine les parametre dans la scrollView
 local outputScrollViewDef = {
     lineCount = 0,
@@ -299,6 +300,39 @@ elements = {
                 font_size = 14,
             },
             on_change = function(value, player)
+                if userConnexionInfo.userName == player then
+                    ic.net.request(terminalMaitreName, "send/Command", {
+                        userName = userConnexionInfo.userName,
+                        userLevel = userConnexionInfo.userLevel,
+                        command = value,
+                    },
+                        function(ok, payload, err, fromId, fromName)
+                            if not ok then
+                                print(system.log.time() .. "h " .. system.log.level("warn") .. " : Erreur réseau send/Command : " .. tostring(err))
+                                return
+                            end
+                            --#region Gere les type de payload
+                            if type(payload) ~= "table" then
+                                print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
+                                    system.utils.color("Green", "payload") ..
+                                    " n'est pas une table dans le retour du message réseau " ..
+                                    system.utils.color("Yellow", "send/Command")
+                                )
+                                return
+                            elseif type(payload.printLineList) ~= "table" then
+                                print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
+                                    system.utils.color("Green", "payload.printLineList") ..
+                                    " n'est pas une table dans le message réseau " ..
+                                    system.utils.color("Yellow", "send/Command")
+                                )
+                                return
+                            end
+                            --#endregion
+                            addLines(payload.printLineList)
+                        end,
+                        10
+                    )
+                end
             end
         })
     },
