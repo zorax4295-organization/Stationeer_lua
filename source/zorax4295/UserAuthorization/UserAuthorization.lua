@@ -30,11 +30,14 @@ Valeur a envoyer : {
     requiredLevel = integer, -- Level demander par le programmes Valeur comprise entre 1 et le nombre d'accreditation dans la table accessLevelList
 }
 Valeur de retour : {
-    isSuccess = true,                                    -- Est ce que le programmes a reussie a charger les données utilisateur
-    raison = "",                                         -- Si isSuccess==false alors raison contient le message d'erreur
-    userName = retour.userName,                          -- Contient le pseudo reelement enregistrer
-    userPass = retour.userPerm >= payload.requiredLevel, -- Est ce que le joueur a une accreditation suffisante par rapport a celle demander
-    userPerm = retour.userPerm,                          -- Contient l'accreditation reelement enregitrer
+    isSuccess = boolean,       -- Est ce que le programmes a reussie a charger les données utilisateur
+    raison = string,           -- Si isSuccess==false alors raison contient le message d'erreur
+    userName = string,         -- Contient le pseudo reelement enregistrer
+    userPass = boolean,        -- Est ce que le joueur a une accreditation suffisante par rapport a celle demander
+    userPerm = integer,        -- Contient l'accreditation reelement enregitrer
+    isUserExist = false|nil,   -- Présent UNIQUEMENT si le joueur n'est pas enregistré.
+                               -- nil ne veut PAS dire qu'il existe.
+                               -- Toujours tester : isUserExist == false
 }
 --]]
 --endregion
@@ -119,10 +122,11 @@ end
 ---@param userName string
 local function loadUserPerm(userName)
     if not ic.persist.has("userPerms/" .. userName) then
-        print(system.log.time() .. "h " .. system.log.level("warn") .. " : Echec du chargement des donnés, userName n'existe pas")
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : Echec du chargement des donnés, le joueur " .. system.utils.color("Yellow", userName) .. " n'existe pas")
         return {
             isSuccess = false,
-            raison = "Echec du chargement des donnés, userName n'existe pas",
+            isUserExist = false,
+            raison = "Echec du chargement des donnés, le joueur " .. system.utils.color("Yellow", userName) .. " n'existe pas",
             userName = userName,
             userPass = false,
             userPerm = 0,
