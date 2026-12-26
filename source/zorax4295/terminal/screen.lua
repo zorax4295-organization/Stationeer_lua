@@ -82,6 +82,7 @@ local deleteLine
 local deleteLines
 local elements
 local showPopup_notRegistred
+local hidePopup_notRegistred
 
 -----------------------------------------------------
 -- Construction des ui
@@ -97,6 +98,11 @@ local container = {
     input = ui.main.surface:element({
         id = "container_main_input", type = "panel",
         rect = { unit = "px", x = 10, y = 387, w = 440, h = 65 },
+        style = { bg = "#00000000" }
+    }),
+    popup_notRegistred = ui.main.surface:element({
+        id = "container_popup_not_registred", type = "panel",
+        rect = { unit = "px", x = 130, y = 149, w = 200, h = 150 },
         style = { bg = "#00000000" }
     }),
 }
@@ -191,13 +197,16 @@ elements = {
                             elements.buttonConnectDisconect:set_style({ bg = "#842424" })
                             elements.labelConnection:set_props({ text = "Connected : " .. system.utils.color("Yellow", userConnexionInfo.userName) })
                         else
-                            print(system.log.time() .. "h " .. system.log.level("warn") .. " : Impossible de se connecter! Erreur : " .. payload.raison)
+                            if payload.isUserExist == false then
+                                showPopup_notRegistred(payload.userName)
+                            end
+                            print(system.log.time() .. "h " .. system.log.level("warn") .. " : Impossible de se connecter! Erreur : " .. system.utils.color("Orange", payload.raison))
                         end
                     end,
                     10
                 )
                 --#endregion
-            else --Déconexiont
+            else --Déconexion
                 print(system.log.time() .. "h " .. system.log.level("info") .. " : " ..
                     system.utils.color("Yellow", userConnexionInfo.userName) ..
                     " Vient de se déconnecter"
@@ -293,6 +302,7 @@ elements = {
             end
         })
     },
+    popup_notRegistred = {},
 }
 local tempAddLineButton = ui.main.surface:element({
     id = "tempAddLineButton", type = "button",
@@ -432,4 +442,50 @@ deleteLines = function ()
 end
 
 showPopup_notRegistred = function (userName)
+    elements.popup_notRegistred.shadow = ui.main.surface:element({
+        id = "shadow_popup_not_registred", type = "panel",
+        rect = { unit = "px", x = 0, y = 0, w = w, h = h },
+        props = { z_index = 1 },
+        style = {
+            bg = "#000000E6",
+        },
+    })
+
+    elements.popup_notRegistred.background = container.popup_notRegistred:element({
+        id = "background_popup_not_registred", type = "panel",
+        rect = { unit = "px", x = 0, y = 0, w = 200, h = 150 },
+        props = { z_index = 2 },
+        style = {
+            bg = "#FFFFFF",
+        },
+    })
+
+    elements.popup_notRegistred.message = container.popup_notRegistred:element({
+        id = "label_popup_not_registred_message", type = "label",
+        rect = { unit = "px", x = 5, y = 17, w = 190, h = 75 },
+        props = { text = "Désolé " .. tostring(userName) .. ", vous n'êtes pas encore enregistré. Demandez un accès au propriétaire de la partie.", z_index = 2 },
+        style = {
+            font_size = 13,
+            color = "#000000",
+            align = "center",
+        },
+    })
+
+    elements.popup_notRegistred.buttonOk = container.popup_notRegistred:element({
+        id = "button_popup_not_registred_ok", type = "button",
+        rect = { unit = "px", x = 55, y = 119, w = 90, h = 20 },
+        props = { text = "J'ai compris", z_index = 2 },
+        style = { bg = "#0D489E", text = "#FFFFFF", font_size = 13 },
+        on_click = function(playerName)
+            hidePopup_notRegistred()
+        end
+    })
+end
+
+hidePopup_notRegistred = function ()
+    ui.main.surface:remove("shadow_popup_not_registred")
+    ui.main.surface:remove("background_popup_not_registred")
+    ui.main.surface:remove("label_popup_not_registred_message")
+    ui.main.surface:remove("button_popup_not_registred_ok")
+    elements.popup_notRegistred = {}
 end
