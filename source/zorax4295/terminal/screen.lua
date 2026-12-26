@@ -443,7 +443,7 @@ end
 
 showPopup_notRegistred = function (userName)
     elements.popup_notRegistred.shadow = ui.main.surface:element({
-        id = "shadow_popup_not_registred", type = "panel",
+        id = "shadow", type = "panel",
         rect = { unit = "px", x = 0, y = 0, w = w, h = h },
         props = { z_index = 1 },
         style = {
@@ -483,7 +483,7 @@ showPopup_notRegistred = function (userName)
 end
 
 hidePopup_notRegistred = function ()
-    ui.main.surface:remove("shadow_popup_not_registred")
+    ui.main.surface:remove("shadow")
     ui.main.surface:remove("background_popup_not_registred")
     ui.main.surface:remove("label_popup_not_registred_message")
     ui.main.surface:remove("button_popup_not_registred_ok")
