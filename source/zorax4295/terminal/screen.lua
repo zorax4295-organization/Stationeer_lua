@@ -441,6 +441,7 @@ deleteLines = function ()
     elements.output.scrollView:set_props({ content_height = tostring(outputScrollViewDef.contentHeight) })
 end
 
+---@param userName string
 showPopup_notRegistred = function (userName)
     elements.popup_notRegistred.shadow = ui.main.surface:element({
         id = "shadow", type = "panel",
