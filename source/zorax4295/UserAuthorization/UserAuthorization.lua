@@ -214,9 +214,11 @@ ic.net.register("AUTH/REGISTER", function(payload, fromId, fromName)
 
     --Test si le level est bien compris entre 1 et 4 et est bien un nombre entier
     if payload.userLevel % 1 ~= 0 or not system.utils.inRangeAbsolute(1, #accessLevelList, payload.userLevel) then
+        local raison = "payload.userLevel n'est pas dans la plage [1-" .. #accessLevelList .. "] dans le message réseau " .. system.utils.color("Yellow", "AUTH/REGISTER")
         return {
             isSuccess = false,
-            raison = "payload.userLevel n'est pas dans la plage [1-" .. #accessLevelList .. "] dans le message réseau " .. system.utils.color("Yellow", "AUTH/REGISTER"),
+            raison = raison,
+            printLineList = { raison },
         }
     end
 
@@ -225,12 +227,14 @@ ic.net.register("AUTH/REGISTER", function(payload, fromId, fromName)
         return {
             isSuccess = false,
             raison = retour.raison,
+            printLineList = { retour.raison },
         }
     end
 
     return {
         isSuccess = true,
         raison = "",
+        printLineList = { "Utilisateur " .. payload.userName .. " enregistré au niveau " .. payload.userLevel },
     }
 end)
 
