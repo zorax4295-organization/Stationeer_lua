@@ -465,7 +465,7 @@ showPopup_notRegistred = function (userName)
         rect = { unit = "px", x = 5, y = 17, w = 190, h = 75 },
         props = { text = "Désolé " .. tostring(userName) .. ", vous n'êtes pas encore enregistré. Demandez un accès au propriétaire de la partie.", z_index = 2 },
         style = {
-            font_size = 13,
+            font_size = 14,
             color = "#000000",
             align = "center",
         },
@@ -475,7 +475,7 @@ showPopup_notRegistred = function (userName)
         id = "button_popup_not_registred_ok", type = "button",
         rect = { unit = "px", x = 55, y = 119, w = 90, h = 20 },
         props = { text = "J'ai compris", z_index = 2 },
-        style = { bg = "#0D489E", text = "#FFFFFF", font_size = 13 },
+        style = { bg = "#0D489E", text = "#FFFFFF", font_size = 14 },
         on_click = function(playerName)
             hidePopup_notRegistred()
         end
