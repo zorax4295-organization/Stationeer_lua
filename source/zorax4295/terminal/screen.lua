@@ -52,7 +52,6 @@ ui.main.set()
 ----------------------------
 
 local terminalVersion = "0.1"
-local userName = "zorax4295"
 local levelList = {
     user = "user",
     moderator = "moderator",
@@ -60,6 +59,7 @@ local levelList = {
     root = "root",
 }
 local level = levelList.user
+local userAuthorizationProgramName = "IC Housing User Authorisation"
 --Determine les parametre dans la scrollView
 local outputScrollViewDef = {
     lineCount = 0,
@@ -67,14 +67,20 @@ local outputScrollViewDef = {
     lineSpacing = 2,
 
     contentHeight = 0,
-    maxContentHeight = 5000,
+    maxContentHeight = 5,
     margeDroite = 10, --Espace vide entre la fin de la zone de texte et la poigné de la scroll view sur la droite
     margeGauche = 10, --Espace vide entre l'origine X de la scrollView et l'origine X du label
 
     lines = {}
 }
+local userConnexionInfo = {
+    userName = "",
+    userLevel = 0,
+}
 local addLines
-
+local deleteLine
+local deleteLines
+local elements
 
 -----------------------------------------------------
 -- Construction des ui
@@ -94,7 +100,7 @@ local container = {
     }),
 }
 
-local elements = {
+elements = {
     background = ui.main.surface:element({
         id = "background", type = "panel",
         rect = { unit = "px", x = 0, y = 0, w = w, h = h },
@@ -132,13 +138,68 @@ local elements = {
     }),
     labelConnection = ui.main.surface:element({
         id = "label_connection", type = "label",
-        rect = { unit = "px", x = 275, y = 0, w = 180, h = 42 },
-        props = { text = "Connected : " .. system.utils.color("Yellow", userName), z_index = 0 },
+        rect = { unit = "px", x = 275, y = 12, w = 180, h = 18 },
+        props = { text = "Déconnecter" .. system.utils.color("Yellow", userConnexionInfo.userName), z_index = 0 },
         style = {
             font_size = 11,
             color = "#FFFFFF",
             align = "right",
         },
+    }),
+    buttonConnectDisconect = ui.main.surface:element({
+        id = "button_connect_disconect", type = "button",
+        rect = { unit = "px", x = 345, y = 34, w = 105, h = 15 },
+        props = { text = "Se connecter", z_index = 0 },
+        style = { bg = "#338224", text = "#FFFFFF", font_size = 13 },
+        on_click = function(playerName)
+            if userConnexionInfo.userName == "" then
+                --#region Requete RPC sujet "AUTH/CHECK"
+                ic.net.request(userAuthorizationProgramName, "AUTH/CHECK", {
+                        userName = playerName,
+                        requiredLevel = 1, --On en a pas besoin on s'en fiche je mais 1 parceque le program d'acces le demande
+                    },
+                    function(ok, payload, err, fromId, fromName)
+
+                        if not ok then
+                            print(system.log.time() .. "h " .. system.log.level("warn") ..
+                                " : Erreur réseau dans le sujet " ..
+                                system.utils.color("Yellow", "AUTH/CHECK") ..
+                                " Erreur : " ..
+                                tostring(err)
+                            )
+                        elseif payload.isSuccess then
+                            userConnexionInfo.userName = payload.userName
+                            userConnexionInfo.userLevel = payload.userPerm
+
+                            print(system.log.time() .. "h " .. system.log.level("info") .. " : " ..
+                                system.utils.color("Yellow", userConnexionInfo.userName) ..
+                                " Vient de se connecter, niveau d'accès : " ..
+                                system.utils.color("Yellow", tostring(userConnexionInfo.userLevel))
+                            )
+
+                            elements.buttonConnectDisconect:set_props({ text = "Se déconnecter" })
+                            elements.buttonConnectDisconect:set_style({ bg = "#842424" })
+                            elements.labelConnection:set_props({ text = "Connected : " .. system.utils.color("Yellow", userConnexionInfo.userName) })
+                        else
+                            print(system.log.time() .. "h " .. system.log.level("warn") .. " : Impossible de se connecter! Erreur : " .. payload.raison)
+                        end
+                    end,
+                    10
+                )
+                --#endregion
+            else
+                print(system.log.time() .. "h " .. system.log.level("info") .. " : " ..
+                    system.utils.color("Yellow", userConnexionInfo.userName) ..
+                    " Vient de se déconnecter"
+                )
+                userConnexionInfo.userName = ""
+                userConnexionInfo.userLevel = 0
+
+                elements.buttonConnectDisconect:set_props({ text = "Se connecter" })
+                elements.buttonConnectDisconect:set_style({ bg = "#338224" })
+                elements.labelConnection:set_props({ text = "Déconnecter" })
+            end
+        end
     }),
     output = {
         background = container.output:element({
@@ -222,8 +283,8 @@ local elements = {
         })
     },
 }
-local tempButton = ui.main.surface:element({
-    id = "tempbutton", type = "button",
+local tempAddLineButton = ui.main.surface:element({
+    id = "tempAddLineButton", type = "button",
     rect = { unit = "px", x = 0, y = 0, w = 100, h = 30 },
     props = { text = "ajouter line", z_index = 0 },
     style = { bg = "#0334155F172A", text = "#FFFFFF", font_size = 14 },
@@ -233,6 +294,24 @@ local tempButton = ui.main.surface:element({
             "ligne 2",
             "ligne 3",
         })
+    end
+})
+local tempDeleteLineButton = ui.main.surface:element({
+    id = "tempDeleteLineButton", type = "button",
+    rect = { unit = "px", x = 120, y = 0, w = 100, h = 30 },
+    props = { text = "delete line", z_index = 0 },
+    style = { bg = "#0334155F172A", text = "#FFFFFF", font_size = 14 },
+    on_click = function(playerName)
+        deleteLine()
+    end
+})
+local tempDeleteAllLineButton = ui.main.surface:element({
+    id = "tempDeleteAllLineButton", type = "button",
+    rect = { unit = "px", x = 240, y = 0, w = 120, h = 30 },
+    props = { text = "delete all line", z_index = 0 },
+    style = { bg = "#0334155F172A", text = "#FFFFFF", font_size = 14 },
+    on_click = function(playerName)
+        deleteLines()
     end
 })
 
@@ -291,4 +370,52 @@ addLines = function(lineListe)
     for index, text in ipairs(lineListe) do
         addLine(tostring(text))
     end
+end
+
+deleteLine = function ()
+    -- Récupérer l'ID de l'élément a supprimer donc le plus ancien
+    local id = outputScrollViewDef.lines[1].id
+    --Hauteur de la ligne a supprimer
+    local h = outputScrollViewDef.lines[1].rect.h
+
+
+    -- Supprimer l'élément graphique le plus ancien
+    ui.main.surface:remove(id)
+
+    -- Supprimer l'entrée de la table et décaler les index
+    table.remove(outputScrollViewDef.lines, 1)
+
+    -- Décrémenter le compteur
+    outputScrollViewDef.lineCount = outputScrollViewDef.lineCount - 1
+
+    --#region Déplacement de tout les elements de la liste a cause de la ligne supprimer
+    for index, element in ipairs(outputScrollViewDef.lines) do
+        local new_y = element.rect.y - h -outputScrollViewDef.lineSpacing
+        --element:set_rect({ y = y - h })
+        outputScrollViewDef.lines[index] = elements.output.scrollView:element({
+            id = element.id,
+            type = "label",
+            rect = {
+                unit = element.rect.unit,
+                x = element.rect.x,
+                y = new_y,
+                w = element.rect.w,
+                h = element.rect.h
+            },
+            props = element.props,
+            style = element.style,
+        })
+    end
+end
+
+deleteLines = function ()
+    for index, element in ipairs(outputScrollViewDef.lines) do
+        local id = element.id
+        ui.main.surface:remove(id)
+    end
+
+    outputScrollViewDef.lineCount = 0
+    outputScrollViewDef.contentHeight = 0
+    outputScrollViewDef.lines = {}
+    elements.output.scrollView:set_props({ content_height = tostring(outputScrollViewDef.contentHeight) })
 end
