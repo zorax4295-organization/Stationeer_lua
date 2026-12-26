@@ -16,6 +16,22 @@ Si oui alors elle est executé sinon on renvoie a l'ecran niveau insuffisant
 - Rajouter le system dans la fonction addLine qui permet de supprimer les ligne qui depasse la    outputScrollViewDef.maxContentHeight  soit 5000 au moment de l'ecriture du commentaire
 ]]
 
+--region-------------Format des données a envoyer dans les fonction réseau---------------
+--#region Envoyer une commande au programme maitre
+--[[
+sujet : "cmd/send"
+Valeur a envoyer : {
+    userName = string,    --Pseudo du joueur connecter et qui execute la commande
+    userLevel = integer,  --Level du joueur qui est connecter et qui execute la commande
+    command = string,     --Commande avec ses argumument tapez par le joueur
+}
+Valeur de retour : {
+    printLineList = {"ligne afficher dans output 1", "ligne afficher dans output 2" }
+}
+]]
+--#endregion
+--#endregion
+
 
 
 
@@ -301,14 +317,14 @@ elements = {
             },
             on_change = function(value, player)
                 if userConnexionInfo.userName == player then
-                    ic.net.request(terminalMaitreName, "send/Command", {
+                    ic.net.request(terminalMaitreName, "cmd/send", {
                         userName = userConnexionInfo.userName,
                         userLevel = userConnexionInfo.userLevel,
                         command = value,
                     },
                         function(ok, payload, err, fromId, fromName)
                             if not ok then
-                                print(system.log.time() .. "h " .. system.log.level("warn") .. " : Erreur réseau send/Command : " .. tostring(err))
+                                print(system.log.time() .. "h " .. system.log.level("warn") .. " : Erreur réseau cmd/send : " .. tostring(err))
                                 return
                             end
                             --#region Gere les type de payload
@@ -316,14 +332,14 @@ elements = {
                                 print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
                                     system.utils.color("Green", "payload") ..
                                     " n'est pas une table dans le retour du message réseau " ..
-                                    system.utils.color("Yellow", "send/Command")
+                                    system.utils.color("Yellow", "cmd/send")
                                 )
                                 return
                             elseif type(payload.printLineList) ~= "table" then
                                 print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
                                     system.utils.color("Green", "payload.printLineList") ..
                                     " n'est pas une table dans le message réseau " ..
-                                    system.utils.color("Yellow", "send/Command")
+                                    system.utils.color("Yellow", "cmd/send")
                                 )
                                 return
                             end
