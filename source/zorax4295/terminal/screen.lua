@@ -152,7 +152,7 @@ elements = {
         props = { text = "Se connecter", z_index = 0 },
         style = { bg = "#338224", text = "#FFFFFF", font_size = 13 },
         on_click = function(playerName)
-            if userConnexionInfo.userName == "" then
+            if userConnexionInfo.userName == "" then --Connexion
                 --#region Requete RPC sujet "AUTH/CHECK"
                 ic.net.request(userAuthorizationProgramName, "AUTH/CHECK", {
                         userName = playerName,
@@ -177,6 +177,15 @@ elements = {
                                 system.utils.color("Yellow", tostring(userConnexionInfo.userLevel))
                             )
 
+                            if userConnexionInfo.userLevel == 1 then
+                                elements.input.accessLevel:set_props({ text = levelList.user .. ">" })
+                            elseif userConnexionInfo.userLevel == 2 then
+                                elements.input.accessLevel:set_props({ text = levelList.moderator .. ">" })
+                            elseif userConnexionInfo.userLevel == 3 then
+                                elements.input.accessLevel:set_props({ text = levelList.admin .. ">" })
+                            elseif userConnexionInfo.userLevel == 4 then
+                                elements.input.accessLevel:set_props({ text = levelList.root .. ">" })
+                            end
                             elements.buttonConnectDisconect:set_props({ text = "Se déconnecter" })
                             elements.buttonConnectDisconect:set_style({ bg = "#842424" })
                             elements.labelConnection:set_props({ text = "Connected : " .. system.utils.color("Yellow", userConnexionInfo.userName) })
@@ -187,7 +196,7 @@ elements = {
                     10
                 )
                 --#endregion
-            else
+            else --Déconexiont
                 print(system.log.time() .. "h " .. system.log.level("info") .. " : " ..
                     system.utils.color("Yellow", userConnexionInfo.userName) ..
                     " Vient de se déconnecter"
@@ -195,6 +204,7 @@ elements = {
                 userConnexionInfo.userName = ""
                 userConnexionInfo.userLevel = 0
 
+                elements.input.accessLevel:set_props({ text = "not access>" })
                 elements.buttonConnectDisconect:set_props({ text = "Se connecter" })
                 elements.buttonConnectDisconect:set_style({ bg = "#338224" })
                 elements.labelConnection:set_props({ text = "Déconnecter" })
@@ -257,7 +267,7 @@ elements = {
         accessLevel = container.input:element({
             id = "label_access_level", type = "label",
             rect = { unit = "px", x = 5, y = 33, w = 65, h = 17 },
-            props = { text = level .. ">", z_index = 0 },
+            props = { text = "not access>", z_index = 0 },
             style = {
                 font_size = 11,
                 color = "#67C896",
