@@ -16,12 +16,11 @@ local commandListExemple = {
         name = "auth_add",                                                                          -- ce que le joueur tape, en minuscules
         description = "Ajoute un joueur dans la liste des utilisateur et lui attribue un level",
         level = 4,                                                                                  --Level nécessaire pour executer la commande
-        cibleName = "IC Housing User Authorisation",                                                -- nom de l'housing qui execute la commande
+        housingName = "IC Housing User Authorisation",                                                -- nom de l'housing qui execute la commande
         sujet = "AUTH/REGISTER",                                                                    -- sujet à appeler chez lui
         arguments = {                                                                                  -- dans l'ordre de saisie
             { name = "userName", type = "string", require = true },
             { name = "userLevel", type = "number", require = true },
-            { name = "text", type = "string", require = true },
         },
     }
 }
@@ -185,7 +184,34 @@ ic.net.register("cmd/send", function(payload, fromId, fromName)
         --#endregion
     end
 
-    return {
-        printLineList = {}
-    }
+    --Envoie d'une requette au client pour qu'il execute la fonction de sa commande
+    ic.net.request(commande.housingName, commande.sujet, argsVerified,
+        function(ok, payload, err, fromId, fromNameClient)
+            local lignes
+            if ok and type(payload) == "table" and type(payload.printLineList) == "table" then
+                lignes = payload.printLineList
+            else
+                print(system.log.time() .. "h " .. system.log.level("warn") .. " : payload renvoyer par le client incorrect")
+                lignes = { "payload renvoyer par le client incorrect dans le message réseaux : " .. system.utils.color("Yellow", "\"" .. commande.sujet) .. "\"" }
+            end
+            ic.net.send(fromName, "cmd/result", { printLineList = lignes }) --Renvoie des résultat donné par le client sur l'IHM qui a executer la commande
+        end,
+        10
+    )
+
+    return { printLineList = {} }
+end)
+
+ic.net.register("cmd/register", function(payload, fromId, fromName)
+    if type(payload) ~= "table"
+        or type(payload.name) ~= "string"
+        or type(payload.level) ~= "number"
+        or type(payload.housingName) ~= "string"
+        or type(payload.sujet) ~= "string"
+        or type(payload.arguments) ~= "table" then
+        return { isSuccess = false }
+    end
+
+    commandList[string.lower(payload.name)] = payload    -- on l'ajoute à la liste
+    return { isSuccess = true }
 end)

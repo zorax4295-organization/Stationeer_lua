@@ -540,3 +540,30 @@ hidePopup_notRegistred = function ()
     ui.main.surface:remove("button_popup_not_registred_ok")
     elements.popup_notRegistred = {}
 end
+
+
+----------------------------
+-- Définition des function réseaux
+----------------------------
+
+local function handler(fromId, fromName, payload)
+    --#region Gere les type de payload
+    if type(payload) ~= "table" then
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
+            system.utils.color("Green", "payload") ..
+            " n'est pas une table dans le retour du message réseau " ..
+            system.utils.color("Yellow", "cmd/result")
+        )
+        return
+    elseif type(payload.printLineList) ~= "table" then
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
+            system.utils.color("Green", "payload.printLineList") ..
+            " n'est pas une table dans le message réseau " ..
+            system.utils.color("Yellow", "cmd/result")
+        )
+        return
+    end
+    --#endregion
+    addLines(payload.printLineList)
+end
+ic.net.listen("cmd/result", handler)
