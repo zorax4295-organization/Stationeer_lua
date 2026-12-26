@@ -27,3 +27,34 @@ string.match("  !ok  ", "%g+")          -- "!ok"
 %s (s minuscule) = un espace   il va donc recuperer l'espace lui meme
 %S (S majuscule) = l'inverse : tout sauf un espace (lettres, chiffres, symboles)  il va donc recuperer le texte ect sauf l'espace
 string.match("   help", "%S+")          -- "help"  (les espaces du début sont sautés)
+
+
+
+
+[les parenthèses
+    les parenthèses. Elles veulent dire « dans tout ce que tu trouves, ne me donne que ça ».
+    local deuxiemeMot = string.match(payload.command, "%S+%s+(%S+)")
+
+    Morceau	    Sens
+    %S+	        le premier mot
+    %s+	        le ou les espaces après
+    (%S+)	    le deuxième mot, celui qu'on garde
+
+    string.match("auth_add Bob 2", "%S+%s+(%S+)")   -- "Bob"
+    string.match("auth_add", "%S+%s+(%S+)")         -- nil  (pas de deuxième mot)
+]
+
+[Iteration sur plusieur mot
+    string.gmatch(texte, motif) : donne UN PAR UN tous les morceaux du texte qui correspondent au motif. S'utilise dans une boucle for.
+    "%S+" = une suite de caractères sans espace = un mot
+
+    Exemple : "auth_add Bob 2"
+    - tour 1 : mot = "auth_add"
+    - tour 2 : mot = "Bob"
+    - tour 3 : mot = "2"
+
+    local words = {}
+    for mot in string.gmatch(payload.command, "%S+") do
+        table.insert(words, mot)    -- ajoute le mot à la fin de la table
+    end
+]

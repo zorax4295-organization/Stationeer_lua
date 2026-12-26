@@ -10,6 +10,7 @@ local system = require("system")
 -- Définition des donnés
 ----------------------------
 
+local debugMode = false
 local commandListExemple = {
     auth_add = {
         name = "auth_add",                                                                          -- ce que le joueur tape, en minuscules
@@ -17,7 +18,7 @@ local commandListExemple = {
         level = 4,                                                                                  --Level nécessaire pour executer la commande
         cibleName = "IC Housing User Authorisation",                                                -- nom de l'housing qui execute la commande
         sujet = "AUTH/REGISTER",                                                                    -- sujet à appeler chez lui
-        params = {                                                                                  -- dans l'ordre de saisie
+        arguments = {                                                                                  -- dans l'ordre de saisie
             { name = "userName", type = "string", require = true },
             { name = "userLevel", type = "number", require = true },
         },
@@ -71,10 +72,43 @@ ic.net.register("cmd/send", function(payload, fromId, fromName)
     end
     --#endregion
 
-    --Le nom de la commande
-    local premierMot = string.match(payload.command, "%S+")
+    --#region Permet de découper tout les argument de la commande et de les ranger séparement dans la table words
+    local words = {}
+    for mot in string.gmatch(payload.command, "%S+") do
+        table.insert(words, mot)    -- ajoute le mot à la fin de la table
+    end
+    --#region Print de tout les arguments de la commande
+    if debugMode then
+        for index, mot in ipairs(words) do
+            print(system.log.time() .. "h " .. system.log.level("debug") .. " : Mot N°" .. index .. " : \"" .. mot .. "\"")
+        end
+    end
+    --#endregion
+    --#endregion
 
-    if not commandList[premierMot] then
+    --Recupere la table de definition des parametre de la commande actuelement selectioner
+    local commande = commandList[words[1]]
+    if not commande then --Si la commande n'existe pas
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : La commande n'existe pas")
+        return { printLineList = {"La commande n'existe pas"} }
+    end
+
+    --Verifie que le joueur a un level suffisant pour executer la commande
+    if not (payload.userLevel >= commande.level) then
+        print(system.log.time() .. "h " .. system.log.level("warn") ..
+            " : Le level de " ..
+            system.utils.color("Yellow", payload.userName) ..
+            " est insuffisant pour executer la commande : " ..
+            system.utils.color("Yellow", commande.name)
+        )
+        return { printLineList = {} }
+    end
+
+    --La commande existe
+    print(system.log.time() .. "h " .. system.log.level("info") .. " : La commande existe")
+    for i, argument in ipairs(commande.arguments) do
+        local valeur = words[i + 1]
+        print(argument.name .. " = " .. tostring(valeur))
     end
 
     return {
