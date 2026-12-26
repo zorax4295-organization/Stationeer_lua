@@ -87,13 +87,13 @@ ic.net.register("cmd/send", function(payload, fromId, fromName)
     --#endregion
 
     --Recupere la table de definition des parametre de la commande actuelement selectioner
-    local commande = commandList[words[1]]
+    local commande = commandList[string.lower(words[1])]
     if not commande then --Si la commande n'existe pas
-        print(system.log.time() .. "h " .. system.log.level("warn") .. " : La commande n'existe pas")
-        return { printLineList = {"La commande n'existe pas"} }
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : '" .. words[1] .. "' n’est pas reconnu en tant que commande interne ou externe")
+        return { printLineList = {"'" .. words[1] .. "' n’est pas reconnu en tant que commande interne ou externe"} }
     end
 
-    --Verifie que le joueur a un level suffisant pour executer la commande
+    --#region Verifie que le joueur a un level suffisant pour executer la commande
     if not (payload.userLevel >= commande.level) then
         print(system.log.time() .. "h " .. system.log.level("warn") ..
             " : Le level de " ..
@@ -103,9 +103,24 @@ ic.net.register("cmd/send", function(payload, fromId, fromName)
         )
         return { printLineList = {} }
     end
+    --#endregion
+
+    local erreurSyntaxe = { printLineList = { "La syntaxe de la commande n'est pas correcte." } }
+    --#region Vérifie qu'il ne manque aucun argument obligatoire
+    for i, argument in ipairs(commande.arguments) do
+        if argument.require and words[i + 1] == nil then
+            return erreurSyntaxe
+        end
+    end
+    --#endregion
+
+    --#region Vérifie qu'il n'y ai pas trop d'arguments de renseigner
+    if #words - 1 > #commande.arguments then
+        return erreurSyntaxe
+    end
+    --#endregion
 
     --La commande existe
-    print(system.log.time() .. "h " .. system.log.level("info") .. " : La commande existe")
     for i, argument in ipairs(commande.arguments) do
         local valeur = words[i + 1]
         print(argument.name .. " = " .. tostring(valeur))
