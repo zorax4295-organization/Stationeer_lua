@@ -25,6 +25,10 @@ local commandListExemple = {
     }
 }
 local commandList = commandListExemple
+local booleanWords = {
+    ["true"] = true,
+    ["false"] = false,
+}
 
 
 ----------------------------
@@ -86,6 +90,10 @@ ic.net.register("cmd/send", function(payload, fromId, fromName)
     --#endregion
     --#endregion
 
+    if not words[1] then --Vérifie que la commande n'est pas une chaine de texte vide
+        return { printLineList = {"Commande vide"} }
+    end
+
     --Recupere la table de definition des parametre de la commande actuelement selectioner
     local commande = commandList[string.lower(words[1])]
     if not commande then --Si la commande n'existe pas
@@ -101,7 +109,7 @@ ic.net.register("cmd/send", function(payload, fromId, fromName)
             " est insuffisant pour executer la commande : " ..
             system.utils.color("Yellow", commande.name)
         )
-        return { printLineList = {} }
+        return { printLineList = { "Niveau d'accès insuffisant. Niveau requis : " .. commande.level } }
     end
     --#endregion
 
@@ -121,9 +129,27 @@ ic.net.register("cmd/send", function(payload, fromId, fromName)
     --#endregion
 
     --La commande existe
-    for i, argument in ipairs(commande.arguments) do
-        local valeur = words[i + 1]
-        print(argument.name .. " = " .. tostring(valeur))
+    local argsVerified = {} -- les arguments vérifiés donc convertie dans le bon type, rangés par leur nom
+    for i, argumentParam in ipairs(commande.arguments) do
+        local value = words[i + 1] --Valeur tapez par le joueur
+
+        --#region Convertion des arguments string vers le type respectif
+        if value ~= nil then -- argument facultatif non tapé : on ne touche à rien
+            if argumentParam.type == "number" then
+                value = tonumber(value)
+                if value == nil then      -- la conversion a raté
+                    return erreurSyntaxe
+                end
+            elseif argumentParam.type == "boolean" then
+                value = booleanWords[string.lower(value)] --Convertie le string en boolean
+                if value == nil then    -- mot absent de la table
+                    return erreurSyntaxe
+                end
+            end
+        end
+
+        argsVerified[argumentParam.name] = value
+        --#endregion
     end
 
     return {
