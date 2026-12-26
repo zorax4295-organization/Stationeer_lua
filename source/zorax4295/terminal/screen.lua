@@ -81,6 +81,7 @@ local addLines
 local deleteLine
 local deleteLines
 local elements
+local showPopup_notRegistred
 
 -----------------------------------------------------
 -- Construction des ui
@@ -428,4 +429,7 @@ deleteLines = function ()
     outputScrollViewDef.contentHeight = 0
     outputScrollViewDef.lines = {}
     elements.output.scrollView:set_props({ content_height = tostring(outputScrollViewDef.contentHeight) })
+end
+
+showPopup_notRegistred = function (userName)
 end
