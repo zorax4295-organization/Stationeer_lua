@@ -21,6 +21,7 @@ local commandListExemple = {
         arguments = {                                                                                  -- dans l'ordre de saisie
             { name = "userName", type = "string", require = true },
             { name = "userLevel", type = "number", require = true },
+            { name = "text", type = "string", require = true },
         },
     }
 }
@@ -30,6 +31,38 @@ local booleanWords = {
     ["false"] = false,
 }
 
+
+----------------------------
+-- Définition des function
+----------------------------
+
+--Permet de découper toute la chaine de text reçue par le inputText de l'ecran
+local function decouper(texte)
+    local words = {}
+    local mot = ""                      -- le mot en cours de construction
+    local entreGuillemets = false
+
+    for i = 1, #texte do
+        local c = string.sub(texte, i, i)       -- le caractère numéro i
+
+        if c == '"' then
+            entreGuillemets = not entreGuillemets    -- on entre ou on sort
+        elseif string.match(c, "%s") and not entreGuillemets then
+            if mot ~= "" then
+                table.insert(words, mot)        -- mot fini, on le range
+                mot = ""
+            end
+        else
+            mot = mot .. c                      -- on ajoute le caractère
+        end
+    end
+
+    if mot ~= "" then
+        table.insert(words, mot)                -- ne pas oublier le dernier
+    end
+
+    return words, entreGuillemets
+end
 
 ----------------------------
 -- Définition des function réseaux
@@ -77,9 +110,9 @@ ic.net.register("cmd/send", function(payload, fromId, fromName)
     --#endregion
 
     --#region Permet de découper tout les argument de la commande et de les ranger séparement dans la table words
-    local words = {}
-    for mot in string.gmatch(payload.command, "%S+") do
-        table.insert(words, mot)    -- ajoute le mot à la fin de la table
+    local words, guillemetOuvert = decouper(payload.command)
+    if guillemetOuvert then     -- un " n'a pas été fermé
+        return { printLineList = { "La syntaxe de la commande n'est pas correcte." } }
     end
     --#region Print de tout les arguments de la commande
     if debugMode then
