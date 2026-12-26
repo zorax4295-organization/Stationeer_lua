@@ -126,7 +126,7 @@ local function loadUserPerm(userName)
         return {
             isSuccess = false,
             isUserExist = false,
-            raison = "Echec du chargement des donnés, le joueur " .. system.utils.color("Yellow", userName) .. " n'existe pas",
+            raison = "Echec du chargement des données, le joueur " .. system.utils.color("Yellow", userName) .. " n'existe pas",
             userName = userName,
             userPass = false,
             userPerm = 0,
@@ -138,7 +138,7 @@ local function loadUserPerm(userName)
         print(system.log.time() .. "h " .. system.log.level("warn") .. " : Echec du chargement des donnés, les données obtenue ne sont pas de type string")
         return {
             isSuccess = false,
-            raison = "Echec du chargement des donnés, les données obtenue ne sont pas de type string",
+            raison = "Echec du chargement des données, les données obtenue ne sont pas de type string",
             userName = userName,
             userPass = false,
             userPerm = 0,
@@ -148,7 +148,7 @@ local function loadUserPerm(userName)
     local isOk, data = pcall(util.json.decode, rawData)
 
     if not isOk then
-        print(system.log.time() .. "h " .. system.log.level("warn") .. " : Echec du chargement des donnés, erreur : " .. system.utils.color("Yellow", data))
+        print(system.log.time() .. "h " .. system.log.level("warn") .. " : Echec du chargement des données, erreur : " .. system.utils.color("Yellow", data))
         return {
             isSuccess = false,
             raison = tostring(data),
