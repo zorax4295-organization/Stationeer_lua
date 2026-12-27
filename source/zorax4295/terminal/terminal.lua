@@ -226,17 +226,23 @@ ic.net.register("cmd/register", function(payload, fromId, fromName)
     return { isSuccess = true }
 end)
 
-ic.net.request(userAuthorizationProgramName, "request/accessLevelList", nil,
+
+----------------------------
+-- Init du système
+----------------------------
+
+--#region demande d'obtention de la liste des acreditation existante
+ic.net.request(userAuthorizationProgramName, "get/accessLevelList", nil,
     function(ok, payload, err, fromId, fromName)
         if not ok then
-            print(system.log.time() .. "h " .. system.log.level("warn") .. " : Erreur réseau request/accessLevelList : " .. tostring(err))
+            print(system.log.time() .. "h " .. system.log.level("warn") .. " : Erreur réseau get/accessLevelList : " .. tostring(err))
             return
         end
         if type(payload) ~= "table" then
             print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
                 system.utils.color("Green", "payload") ..
                 " n'est pas une table dans le retour du message réseau " ..
-                system.utils.color("Yellow", "request/accessLevelList")
+                system.utils.color("Yellow", "get/accessLevelList")
             )
             return
         end
