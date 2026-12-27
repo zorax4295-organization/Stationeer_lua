@@ -1,3 +1,79 @@
+--region-------------Format des données a envoyer dans les fonction réseau---------------
+--region Envoyer une commande au terminal maître
+--[[
+sujet : "cmd/send"
+Valeur a envoyer : {
+    userName = string,       -- Pseudo du joueur connecter et qui execute la commande
+    userLevel = integer,     -- Level du joueur qui est connecter et qui execute la commande
+    command = string,        -- Commande saisie par le joueur avec ses arguments
+}
+Valeur de retour : {
+    printLineList = {                       -- Liste des lignes de texte à afficher sur le terminal
+        "ligne 1 afficher dans output",
+        "ligne 2 afficher dans output"
+    },
+}
+--]]
+--endregion
+
+
+--region Enregistrer une nouvelle commande sur le terminal maître
+--[[
+sujet : "cmd/register"
+Valeur a envoyer : {
+    name = string,           -- Nom de la commande
+    description = string,    -- Description de la commande
+    level = integer,         -- Niveau nécessaire pour exécuter la commande
+                             -- Valeur comprise entre 1 et le nombre d'accréditations
+                             -- dans la table accessLevelList
+
+    housingName = string,    -- Nom du programme/housing distant à contacter
+    sujet = string,          -- Sujet réseau à appeler chez le programme distant
+
+    arguments = table,       -- Liste des arguments de la commande, dans l'ordre de saisie
+                             -- Chaque élément contient :
+                             -- {
+                             --     name = string,       -- Nom de l'argument
+                             --     type = string,       -- Type attendu : string, number ou boolean
+                             --     require = boolean,   -- Indique si l'argument est obligatoire
+                             -- }
+}
+Valeur de retour : {
+    isSuccess = boolean,     -- Est-ce que l'enregistrement de la commande a réussi ?
+    raison = string,         -- Présent uniquement si isSuccess == false
+}
+--]]
+--endregion
+
+
+--region Envoyer une requête au programme distant pour exécuter une commande
+--[[
+sujet : commande.sujet
+Exemple : "AUTH/REGISTER"
+Valeur a envoyer : argsVerified -- Table contenant les arguments de la commande convertie dans leur type respectif.
+                                 -- Sa structure dépend de la commande enregistrée.
+                                 -- Exemple pour AUTH/REGISTER :
+                                 -- {
+                                 --     userName = string,
+                                 --     userLevel = integer,
+                                 -- }
+Valeur de retour : {
+    printLineList = table,   -- Liste des lignes de texte retournées par le programme distant
+}
+--]]
+--endregion
+
+--region Envoyer le résultat de l'exécution au terminal ayant demandé la commande
+--[[
+sujet : "cmd/result"
+Valeur a envoyer : {
+    printLineList = table,   -- Liste des lignes de texte à afficher sur le terminal
+}
+--]]
+--endregion
+
+
+
 ----------------------------
 -- import de la librairie
 ----------------------------

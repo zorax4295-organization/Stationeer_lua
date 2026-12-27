@@ -16,22 +16,6 @@ Si oui alors elle est executé sinon on renvoie a l'ecran niveau insuffisant
 - Rajouter le system dans la fonction addLine qui permet de supprimer les ligne qui depasse la    outputScrollViewDef.maxContentHeight  soit 5000 au moment de l'ecriture du commentaire
 ]]
 
---region-------------Format des données a envoyer dans les fonction réseau---------------
---#region Envoyer une commande au programme maitre
---[[
-sujet : "cmd/send"
-Valeur a envoyer : {
-    userName = string,    --Pseudo du joueur connecter et qui execute la commande
-    userLevel = integer,  --Level du joueur qui est connecter et qui execute la commande
-    command = string,     --Commande avec ses argumument tapez par le joueur
-}
-Valeur de retour : {
-    printLineList = {"ligne afficher dans output 1", "ligne afficher dans output 2" }
-}
-]]
---#endregion
---#endregion
-
 
 
 
