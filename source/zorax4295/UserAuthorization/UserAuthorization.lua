@@ -53,6 +53,14 @@ Valeur de retour : {
 }
 --]]
 --endregion
+
+--region demander la liste des different acreditation enregistrer attention se n'est pas la liste des utilisateur et leur level
+--[[
+sujet : "get/accessLevelList"
+Valeur a envoyer : nil
+Valeur de retour : accessLevelList
+--]]
+--endregion
 --endregion------------------------------------------------------------------------------
 
 
@@ -350,6 +358,9 @@ ic.net.register("AUTH/DELETE", function(userName, fromId, fromName)
         isUserExist = isUserExist,
         raison = "",
     }
+end)
+ic.net.register("get/accessLevelList", function(payload, fromId, fromName)
+    return accessLevelList
 end)
 
 
