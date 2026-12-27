@@ -302,6 +302,7 @@ ic.net.register("cmd/register", function(payload, fromId, fromName)
     if type(payload) ~= "table"
         or type(payload.name) ~= "string"
         or payload.name == ""
+        or string.match(payload.name, "%s") --Test si la commande comporte des espace. Exemple : auth add  cela n'est pas accepter il faudrait : auth_add ou auth/add ect
         or type(payload.description) ~= "string"
         or payload.description == ""
         or type(payload.level) ~= "number"
@@ -311,8 +312,37 @@ ic.net.register("cmd/register", function(payload, fromId, fromName)
         or payload.housingName == ""
         or type(payload.sujet) ~= "string"
         or payload.sujet == ""
-        or type(payload.arguments) ~= "table" then
+        or type(payload.arguments) ~= "table"
+        or payload.fonction ~= nil    -- seul le maître peut définir des commandes locales
+     then
         return { isSuccess = false, raison = "Champ manquant ou de mauvais type" }
+    end
+
+    --Test la table payload.arguments afin de vérifiés quelle n'est pas indexer par keyValue mais bien numériquement
+    for key, value in pairs(payload.arguments) do
+        if type(key) ~= "number"
+            or key % 1 ~= 0 --Test si le key est un nombre non entier
+            or key < 1
+        then
+            return { isSuccess = false, raison = "Arguments : index incorrect" }
+        end
+    end
+
+    --Chaque argument doit avoir un nom et un type connu
+    for i, argument in ipairs(payload.arguments) do
+        if type(argument) ~= "table"
+            or type(argument.name) ~= "string"
+            or argument.name == ""
+            or type(argument.require) ~= "boolean"
+            or (argument.type ~= "string" and argument.type ~= "number" and argument.type ~= "boolean") then
+            return { isSuccess = false, raison = "Argument N°" .. i .. " incorrect" }
+        end
+    end
+
+    --On ne remplace pas la commande d'un autre programme
+    local commandExistante = commandList[string.lower(payload.name)]
+    if commandExistante and commandExistante.housingName ~= payload.housingName then
+        return { isSuccess = false, raison = "Nom de commande déjà utilisé" }
     end
 
     commandList[string.lower(payload.name)] = payload    -- on l'ajoute à la liste
