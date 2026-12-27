@@ -10,6 +10,7 @@ local system = require("system")
 -- Définition des donnés
 ----------------------------
 
+local userAuthorizationProgramName = "IC Housing User Authorisation"
 local debugMode = false
 local commandListExemple = {
     auth_add = {
@@ -29,6 +30,7 @@ local booleanWords = {
     ["true"] = true,
     ["false"] = false,
 }
+local accessLevelList = {}
 
 
 ----------------------------
@@ -184,7 +186,7 @@ ic.net.register("cmd/send", function(payload, fromId, fromName)
         --#endregion
     end
 
-    --Envoie d'une requette au client pour qu'il execute la fonction de sa commande
+    --#region Envoie d'une requette au client pour qu'il execute la fonction de sa commande
     ic.net.request(commande.housingName, commande.sujet, argsVerified,
         function(ok, payload, err, fromId, fromNameClient)
             local lignes
@@ -198,6 +200,7 @@ ic.net.register("cmd/send", function(payload, fromId, fromName)
         end,
         10
     )
+    --#endregion
 
     return { printLineList = {} }
 end)
@@ -205,13 +208,40 @@ end)
 ic.net.register("cmd/register", function(payload, fromId, fromName)
     if type(payload) ~= "table"
         or type(payload.name) ~= "string"
+        or payload.name == ""
+        or type(payload.description) ~= "string"
+        or payload.description == ""
         or type(payload.level) ~= "number"
+        or payload.level % 1 ~= 0 --true si level n'est pas un nombre entier
+        or not system.utils.inRangeAbsolute(1, #accessLevelList, payload.level)
         or type(payload.housingName) ~= "string"
+        or payload.housingName == ""
         or type(payload.sujet) ~= "string"
+        or payload.sujet == ""
         or type(payload.arguments) ~= "table" then
-        return { isSuccess = false }
+        return { isSuccess = false, raison = "Champ manquant ou de mauvais type" }
     end
 
     commandList[string.lower(payload.name)] = payload    -- on l'ajoute à la liste
     return { isSuccess = true }
 end)
+
+ic.net.request(userAuthorizationProgramName, "request/accessLevelList", nil,
+    function(ok, payload, err, fromId, fromName)
+        if not ok then
+            print(system.log.time() .. "h " .. system.log.level("warn") .. " : Erreur réseau request/accessLevelList : " .. tostring(err))
+            return
+        end
+        if type(payload) ~= "table" then
+            print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
+                system.utils.color("Green", "payload") ..
+                " n'est pas une table dans le retour du message réseau " ..
+                system.utils.color("Yellow", "request/accessLevelList")
+            )
+            return
+        end
+
+        accessLevelList = payload
+    end,
+    10
+)
