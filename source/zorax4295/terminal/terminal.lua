@@ -12,7 +12,21 @@ local system = require("system")
 
 local userAuthorizationProgramName = "IC Housing User Authorisation"
 local debugMode = false
-local commandListExemple = {
+local init
+--Liste toute les commande existante. Les commande déjà renseigner son uniquement les commande local qui son definit et executer au sein même du program maitre
+local commandList = {
+    init_terminal = {
+        name = "init_terminal",                                                                     -- ce que le joueur tape, en minuscules
+        description = "permet d'executer la fonction init du terminal maitre uniquement",
+        level = 4,                                                                                  --Level nécessaire pour executer la commande
+        housingName = "",                                                                           -- nom de l'housing qui execute la commande
+        sujet = "",                                                                                 -- sujet à appeler chez lui
+        arguments = {},                                                                               -- dans l'ordre de saisie
+        fonction = function()    -- commande exécutée par le maître lui-même
+            local retourAffichage = init()
+            return retourAffichage
+        end,
+    },
     auth_add = {
         name = "auth_add",                                                                          -- ce que le joueur tape, en minuscules
         description = "Ajoute un joueur dans la liste des utilisateur et lui attribue un level",
@@ -23,9 +37,8 @@ local commandListExemple = {
             { name = "userName", type = "string", require = true },
             { name = "userLevel", type = "number", require = true },
         },
-    }
+    },
 }
-local commandList = commandListExemple
 local booleanWords = {
     ["true"] = true,
     ["false"] = false,
@@ -186,6 +199,10 @@ ic.net.register("cmd/send", function(payload, fromId, fromName)
         --#endregion
     end
 
+    if commande.fonction then    -- commande locale au maître dans se cas pas d'envoie sur le réseaux
+        return commande.fonction()
+    end
+
     --#region Envoie d'une requette au client pour qu'il execute la fonction de sa commande
     ic.net.request(commande.housingName, commande.sujet, argsVerified,
         function(ok, payload, err, fromId, fromNameClient)
@@ -231,24 +248,30 @@ end)
 -- Init du système
 ----------------------------
 
---#region demande d'obtention de la liste des acreditation existante
-ic.net.request(userAuthorizationProgramName, "get/accessLevelList", nil,
-    function(ok, payload, err, fromId, fromName)
-        if not ok then
-            print(system.log.time() .. "h " .. system.log.level("warn") .. " : Erreur réseau get/accessLevelList : " .. tostring(err))
-            return
-        end
-        if type(payload) ~= "table" then
-            print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
-                system.utils.color("Green", "payload") ..
-                " n'est pas une table dans le retour du message réseau " ..
-                system.utils.color("Yellow", "get/accessLevelList")
-            )
-            return
-        end
+init = function()
+    --#region demande d'obtention de la liste des acreditation existante
+    ic.net.request(userAuthorizationProgramName, "get/accessLevelList", nil,
+        function(ok, payload, err, fromId, fromName)
+            if not ok then
+                print(system.log.time() .. "h " .. system.log.level("warn") .. " : Erreur réseau get/accessLevelList : " .. tostring(err))
+                return
+            end
+            if type(payload) ~= "table" then
+                print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
+                    system.utils.color("Green", "payload") ..
+                    " n'est pas une table dans le retour du message réseau " ..
+                    system.utils.color("Yellow", "get/accessLevelList")
+                )
+                return
+            end
 
-        accessLevelList = payload
-    end,
-    10
-)
---#endregion
+            accessLevelList = payload
+        end,
+        10
+    )
+    --#endregion
+
+    print(system.log.time() .. "h " .. system.log.level("info") .. " : Initialisation lancée")
+    return { printLineList = { "Initialisation lancée." } }
+end
+init()
