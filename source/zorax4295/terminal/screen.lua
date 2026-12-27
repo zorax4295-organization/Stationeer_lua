@@ -546,7 +546,7 @@ end
 -- Définition des function réseaux
 ----------------------------
 
-local function handler(fromId, fromName, payload)
+local function cmdResult(fromId, fromName, payload)
     --#region Gere les type de payload
     if type(payload) ~= "table" then
         print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
@@ -566,4 +566,4 @@ local function handler(fromId, fromName, payload)
     --#endregion
     addLines(payload.printLineList)
 end
-ic.net.listen("cmd/result", handler)
+ic.net.listen("cmd/result", cmdResult)
