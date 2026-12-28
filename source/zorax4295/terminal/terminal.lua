@@ -40,7 +40,7 @@ Valeur a envoyer : {
 }
 Valeur de retour : {
     isSuccess = boolean,     -- Est-ce que l'enregistrement de la commande a réussi ?
-    raison = string,         -- Présent uniquement si isSuccess == false
+    raison = string,         -- Contient le message d'erreur ou un string vide
 }
 --]]
 --endregion
@@ -102,17 +102,6 @@ local commandList = {
             local retourAffichage = init()
             return retourAffichage
         end,
-    },
-    auth_add = {
-        name = "auth_add",                                                                          -- ce que le joueur tape, en minuscules
-        description = "Ajoute un joueur dans la liste des utilisateur et lui attribue un level",
-        level = 4,                                                                                  --Level nécessaire pour executer la commande
-        housingName = "IC Housing User Authorisation",                                                -- nom de l'housing qui execute la commande
-        sujet = "AUTH/REGISTER",                                                                    -- sujet à appeler chez lui
-        arguments = {                                                                                  -- dans l'ordre de saisie
-            { name = "userName", type = "string", require = true },
-            { name = "userLevel", type = "number", require = true },
-        },
     },
 }
 local booleanWords = {
@@ -346,7 +335,7 @@ ic.net.register("cmd/register", function(payload, fromId, fromName)
     end
 
     commandList[string.lower(payload.name)] = payload    -- on l'ajoute à la liste
-    return { isSuccess = true }
+    return { isSuccess = true, raison = "" }
 end)
 
 
