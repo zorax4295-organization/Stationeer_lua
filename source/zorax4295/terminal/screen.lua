@@ -551,3 +551,7 @@ local function cmdResult(fromId, fromName, payload)
     addLines(payload.printLineList)
 end
 ic.net.listen("cmd/result", cmdResult)
+ic.net.register("cmd/cls", function(payload, fromId, fromName)
+    deleteLines()
+    return
+end)

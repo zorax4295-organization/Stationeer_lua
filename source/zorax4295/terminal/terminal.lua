@@ -50,20 +50,25 @@ Valeur de retour : {
 --[[
 sujet : commande.sujet
 Exemple : "AUTH/REGISTER"
-Valeur a envoyer : argsVerified -- Table contenant les arguments de la commande convertie dans leur type respectif.
-                                 -- Sa structure dépend de la commande enregistrée.
-                                 -- Exemple pour AUTH/REGISTER :
-                                 -- {
-                                 --     userName = string,
-                                 --     userLevel = integer,
-                                 -- }
+Valeur a envoyer : {                            -- Table contenant les arguments de la commande convertie dans leur type respectif.
+    argsVerified = argsVerified,                -- Sa structure dépend de la commande enregistrée.
+    consolTerminalName = consolTerminalName,    -- Exemple pour AUTH/REGISTER :
+    consolTerminalId = consolTerminalId,        -- {
+}                                               --     userName = string,
+                                                --     userLevel = integer,
+                                                -- }
+
+
+
 Valeur de retour : {
     printLineList = table,   -- Liste des lignes de texte retournées par le programme distant
+                             -- pour ne rien afficher dans le terminal il faut retourner : { printLineList = {} } et non pas nil
 }
 --]]
 --endregion
 
 --region Envoyer le résultat de l'exécution au terminal ayant demandé la commande
+--Peut aussi servire a juste afficher du texte sur le terminal avant la fin de son execution
 --[[
 sujet : "cmd/result"
 Valeur a envoyer : {
@@ -93,14 +98,31 @@ local init
 local commandList = {
     init_terminal = {
         name = "init_terminal",                                                                     -- ce que le joueur tape, en minuscules
-        description = "permet d'executer la fonction init du terminal maitre uniquement",
+        description = "Permet d'executer la fonction init du terminal maitre uniquement",
         level = 4,                                                                                  --Level nécessaire pour executer la commande
         housingName = "",                                                                           -- nom de l'housing qui execute la commande
         sujet = "",                                                                                 -- sujet à appeler chez lui
         arguments = {},                                                                               -- dans l'ordre de saisie
-        fonction = function()    -- commande exécutée par le maître lui-même
+        fonction = function(argsVerified, payload, consolTerminalId, consolTerminalName)    -- commande exécutée par le maître lui-même
             local retourAffichage = init()
+            print(system.log.time() .. "h " .. system.log.level("info") .. " : Initialisation Terminée")
             return retourAffichage
+        end,
+    },
+    cls = {
+        name = "cls",                                                                     -- ce que le joueur tape, en minuscules
+        description = "Efface l'ecran",
+        level = 1,                                                                                  --Level nécessaire pour executer la commande
+        housingName = "",                                                                           -- nom de l'housing qui execute la commande
+        sujet = "",                                                                                 -- sujet à appeler chez lui
+        arguments = {},                                                                               -- dans l'ordre de saisie
+        fonction = function(argsVerified, payload, consolTerminalId, consolTerminalName)    -- commande exécutée par le maître lui-même
+            ic.net.request(consolTerminalId, "cmd/cls", nil,
+                function(payload, fromId, fromName)
+                end,
+                10
+            )
+            return { printLineList = {} }
         end,
     },
 }
@@ -147,7 +169,7 @@ end
 -- Définition des function réseaux
 ----------------------------
 
-ic.net.register("cmd/send", function(payload, fromId, fromName)
+ic.net.register("cmd/send", function(payload, consolTerminalId, consolTerminalName)
     --#region Gere les type de payload
     if type(payload) ~= "table" then
         --#region log
@@ -265,20 +287,35 @@ ic.net.register("cmd/send", function(payload, fromId, fromName)
     end
 
     if commande.fonction then    -- commande locale au maître dans se cas pas d'envoie sur le réseaux
-        return commande.fonction()
+        return commande.fonction(argsVerified, payload, consolTerminalId, consolTerminalName)
     end
 
     --#region Envoie d'une requette au client pour qu'il execute la fonction de sa commande
-    ic.net.request(commande.housingName, commande.sujet, argsVerified,
-        function(ok, payload, err, fromId, fromNameClient)
+    ic.net.request(commande.housingName, commande.sujet, {
+        argsVerified = argsVerified,
+        consolTerminalName = consolTerminalName,
+        consolTerminalId = consolTerminalId,
+    },
+        function(ok, payload, err, fromIdClient, fromNameClient)
             local lignes
+            if not ok then
+                print(system.log.time() .. "h " .. system.log.level("warn") ..
+                    " : Erreur dans le retour du message réseau envoyer au client (" ..
+                    system.utils.color("Yellow", fromNameClient) ..
+                    "). Raison : " ..
+                    err
+                )
+            end
+
             if ok and type(payload) == "table" and type(payload.printLineList) == "table" then
                 lignes = payload.printLineList
+            elseif ok and type(payload) == "nil" then
+                lignes = {}
             else
                 print(system.log.time() .. "h " .. system.log.level("warn") .. " : payload renvoyer par le client incorrect")
                 lignes = { "payload renvoyer par le client incorrect dans le message réseaux : " .. system.utils.color("Yellow", "\"" .. commande.sujet) .. "\"" }
             end
-            ic.net.send(fromName, "cmd/result", { printLineList = lignes }) --Renvoie des résultat donné par le client sur l'IHM qui a executer la commande
+            ic.net.send(consolTerminalId, "cmd/result", { printLineList = lignes }) --Renvoie des résultat donné par le client sur l'IHM qui a executer la commande
         end,
         10
     )
@@ -344,6 +381,9 @@ end)
 ----------------------------
 
 init = function()
+    print(system.log.time() .. "h " .. system.log.level("info") .. " : Initialisation lancée")
+    ic.net.broadcast("cmd/result", {printLineList = {"Initialisation lancée."}}) --Affiche du texte sur le terminal
+
     --#region demande d'obtention de la liste des acreditation existante
     ic.net.request(userAuthorizationProgramName, "get/accessLevelList", nil,
         function(ok, payload, err, fromId, fromName)
@@ -361,13 +401,17 @@ init = function()
             end
 
             accessLevelList = payload
+
+            -- Initialisation terminée, a modifier si jamais je rajoute d'autre tache a faire dans l'init
+            ic.net.broadcast("cmd/result", {
+                printLineList = {"Initialisation Terminée."}
+            })
         end,
         10
     )
     --#endregion
 
-    print(system.log.time() .. "h " .. system.log.level("info") .. " : Initialisation lancée")
-    return { printLineList = { "Initialisation lancée." } }
+    return { printLineList = {} }
 end
 ic.net.broadcast("cmd/result", {printLineList = {
     "[" .. system.utils.color("Green", "INFO") .. "] Le terminal est en attente d'initialisation.",
