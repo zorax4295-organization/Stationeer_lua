@@ -369,4 +369,9 @@ init = function()
     print(system.log.time() .. "h " .. system.log.level("info") .. " : Initialisation lancée")
     return { printLineList = { "Initialisation lancée." } }
 end
-init()
+ic.net.broadcast("cmd/result", {printLineList = {
+    "[" .. system.utils.color("Green", "INFO") .. "] Le terminal est en attente d'initialisation.",
+    "Pour initialiser le terminal, assurez-vous que le programme " .. system.utils.color("Yellow", "User Authorization") .. " est en service, puis exécutez la commande :",
+    system.utils.color("Green", "init_terminal"),
+    "[" .. system.utils.color("Green", "INFO") .. "] Le terminal sera opérationnel une fois l'initialisation terminée."
+}})
