@@ -23,10 +23,18 @@ Valeur de retour : {
 }
 --]]
 --endregion
+
 --#region Envoyer l'info a user auth comme quoi le terminal est present et que il peut enregistrer ses cmd aupres du terminal et demande d'acrediter le super user
 --[[
-sujet : "system/init_register"
+sujet : "system/register_superUser"
 Valeur a envoyer : superUserName
+]]
+--#endregion
+
+--#region Demande au programme user auth de s'initialisé
+--[[
+sujet : "system/init_userAuthorization"
+Valeur a envoyer : nil
 ]]
 --#endregion
 
@@ -301,9 +309,9 @@ ic.net.register("cmd/send", function(payload, consolTerminalId, consolTerminalNa
                 end
             end
         end
+        --#endregion
 
         argsVerified[argumentParam.name] = value
-        --#endregion
     end
 
     if commande.fonction then    -- commande locale au maître dans se cas pas d'envoie sur le réseaux
@@ -440,6 +448,11 @@ local etapesInit = {
         end,
     },
     {
+        name = system.log.level("info") .. " Initialisation program user auth",
+        action = function (termine)
+            ic.net.send(userAuthorizationProgramName, "system/init_userAuthorization", nil)
+            termine(true)
+        end
     },
 }
 
@@ -512,5 +525,5 @@ then
     printAllScreen({ system.log.level("fatal") .. " Le super user n'est pas correctement définit" })
     error("Le super user n'est pas correctement définit")
 else
-    ic.net.send(userAuthorizationProgramName, "system/init_register", superUserName) --Permet d'enregistrer le super user aupres du terminal
+    ic.net.send(userAuthorizationProgramName, "system/register_superUser", superUserName) --Permet d'enregistrer le super user aupres de user authorization
 end
