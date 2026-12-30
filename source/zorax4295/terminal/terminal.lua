@@ -1,3 +1,11 @@
+--A faire
+--Asembleur d'arguments en string
+--Commande help
+--Commande pour supprimer une commande existante
+--Permsistance des commande
+--Ajouter un system de superutilisateur via le init du terminal on nous demande d'enregistrer le pseudo du superUtilisateur avec confirmation
+
+
 --region-------------Format des données a envoyer dans les fonction réseau---------------
 --region Envoyer une commande au terminal maître
 --[[
@@ -70,7 +78,7 @@ Valeur de retour : {
 --region Envoyer le résultat de l'exécution au terminal ayant demandé la commande
 --Peut aussi servire a juste afficher du texte sur le terminal avant la fin de son execution
 --[[
-sujet : "cmd/result"
+sujet : "screen/print"
 Valeur a envoyer : {
     printLineList = table,   -- Liste des lignes de texte à afficher sur le terminal
 }
@@ -92,6 +100,7 @@ local system = require("system")
 ----------------------------
 
 local userAuthorizationProgramName = "IC Housing User Authorisation"
+local superUserName = ""
 local debugMode = false
 local init
 --Liste toute les commande existante. Les commande déjà renseigner son uniquement les commande local qui son definit et executer au sein même du program maitre
@@ -163,6 +172,11 @@ local function decouper(texte)
     end
 
     return words, entreGuillemets
+end
+--Permet d'envoyer à afficher a tous les ecran du terminal
+---@param texte table --Contient la liste des string a afficher comme sa {"", ""}
+local function printAllScreen(texte)
+    ic.net.broadcast("screen/print", { printLineList = texte })
 end
 
 ----------------------------
@@ -315,7 +329,7 @@ ic.net.register("cmd/send", function(payload, consolTerminalId, consolTerminalNa
                 print(system.log.time() .. "h " .. system.log.level("warn") .. " : payload renvoyer par le client incorrect")
                 lignes = { "payload renvoyer par le client incorrect dans le message réseaux : " .. system.utils.color("Yellow", "\"" .. commande.sujet) .. "\"" }
             end
-            ic.net.send(consolTerminalId, "cmd/result", { printLineList = lignes }) --Renvoie des résultat donné par le client sur l'IHM qui a executer la commande
+            ic.net.send(consolTerminalId, "screen/print", { printLineList = lignes }) --Renvoie des résultat donné par le client sur l'IHM qui a executer la commande
         end,
         10
     )
@@ -380,42 +394,101 @@ end)
 -- Init du système
 ----------------------------
 
+--La liste des étapes, exécutées dans l'ordre
+local etapesInit = {
+    {
+        name = system.log.level("info") .. " Chargement des accréditations",
+        action = function(termine)
+            --#region demande d'obtention de la liste des acreditation existante
+            ic.net.request(userAuthorizationProgramName, "get/accessLevelList", nil,
+                function(ok, payload, err, fromId, fromName)
+                    if not ok then
+                        print(system.log.time() .. "h " .. system.log.level("warn") .. " : Erreur réseau get/accessLevelList : " .. tostring(err))
+                        printAllScreen({ system.log.level("warn") .. " : Erreur réseau get/accessLevelList : " .. tostring(err) })
+                        termine(false)
+                        return
+                    end
+                    if type(payload) ~= "table" then
+                        print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
+                            system.utils.color("Green", "payload") ..
+                            " n'est pas une table dans le retour du message réseau " ..
+                            system.utils.color("Yellow", "get/accessLevelList")
+                        )
+                        printAllScreen({
+                            system.log.level("warn") .. " : " ..
+                            system.utils.color("Green", "payload") ..
+                            " n'est pas une table dans le retour du message réseau " ..
+                            system.utils.color("Yellow", "get/accessLevelList")
+                        })
+                        termine(false)
+                        return
+                    end
+
+                    accessLevelList = payload
+
+                    termine(true)
+                end,
+                10
+            )
+            --#endregion
+        end,
+    },
+}
+
+
 init = function()
     print(system.log.time() .. "h " .. system.log.level("info") .. " : Initialisation lancée")
-    ic.net.broadcast("cmd/result", {printLineList = {"Initialisation lancée."}}) --Affiche du texte sur le terminal
+    printAllScreen({ system.log.level("info") .. " Initialisation lancée" })
 
-    --#region demande d'obtention de la liste des acreditation existante
-    ic.net.request(userAuthorizationProgramName, "get/accessLevelList", nil,
-        function(ok, payload, err, fromId, fromName)
+    local function lancerEtape(index)
+
+        --Etape actuel
+        local etape = etapesInit[index]
+
+        -- Il n'y a plus d'étape
+        if not etape then
+            print(system.log.time() .. "h " .. system.log.level("info") .. " : Initialisation terminée")
+            printAllScreen({ system.log.level("info") .. " Initialisation terminée" })
+            return
+        end
+
+        if type(etape.name) ~= "string" then
+            print(system.log.time() .. "h " .. system.log.level("warn") .. " : Erreur dans la définition name dans etapesInit")
+            etape.name = system.log.level("warn") .. " Étape inconnue"
+        end
+        if type(etape.action) ~= "function" then
+            print(system.log.time() .. "h " .. system.log.level("fatal") .. " : l'action dans etapeInit n'est pas une fonction")
+            printAllScreen({ system.log.level("fatal") .. " L'action dans etapeInit n'est pas une fonction" })
+            error("L'action dans etapeInit n'est pas une fonction")
+        end
+
+        print(system.log.time() .. "h " .. etape.name)
+        printAllScreen({ etape.name })
+
+        -- On lance l'action de l'étape
+        etape.action(function(ok)
+
+            --Initialisation interrompue
             if not ok then
-                print(system.log.time() .. "h " .. system.log.level("warn") .. " : Erreur réseau get/accessLevelList : " .. tostring(err))
-                return
-            end
-            if type(payload) ~= "table" then
-                print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
-                    system.utils.color("Green", "payload") ..
-                    " n'est pas une table dans le retour du message réseau " ..
-                    system.utils.color("Yellow", "get/accessLevelList")
-                )
+                print(system.log.time() .. "h " .. system.log.level("warn") .. " : Initialisation interrompue")
+                printAllScreen({ system.log.level("warn") .. " Initialisation interrompue" })
                 return
             end
 
-            accessLevelList = payload
+            -- On passe à l'étape suivante
+            lancerEtape(index + 1)
 
-            -- Initialisation terminée, a modifier si jamais je rajoute d'autre tache a faire dans l'init
-            ic.net.broadcast("cmd/result", {
-                printLineList = {"Initialisation Terminée."}
-            })
-        end,
-        10
-    )
-    --#endregion
+        end)
+
+    end
+
+    lancerEtape(1) --On lance la premiere étapes
 
     return { printLineList = {} }
 end
-ic.net.broadcast("cmd/result", {printLineList = {
+printAllScreen({
     "[" .. system.utils.color("Green", "INFO") .. "] Le terminal est en attente d'initialisation.",
     "Pour initialiser le terminal, assurez-vous que le programme " .. system.utils.color("Yellow", "User Authorization") .. " est en service, puis exécutez la commande :",
     system.utils.color("Green", "init_terminal"),
     "[" .. system.utils.color("Green", "INFO") .. "] Le terminal sera opérationnel une fois l'initialisation terminée."
-}})
+})

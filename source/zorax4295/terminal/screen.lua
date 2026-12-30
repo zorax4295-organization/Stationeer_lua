@@ -204,7 +204,10 @@ elements = {
                             print(system.log.time() .. "h " .. system.log.level("warn") .. " : Impossible de se connecter! Erreur : " .. system.utils.color("Orange", payload.raison))
                         end
                     end,
-                    10
+                    10,
+                    function ()
+                        print("echec")
+                    end
                 )
                 --#endregion
             else --Déconexion
@@ -550,7 +553,7 @@ local function cmdResult(fromId, fromName, payload)
     --#endregion
     addLines(payload.printLineList)
 end
-ic.net.listen("cmd/result", cmdResult)
+ic.net.listen("screen/print", cmdResult)
 ic.net.register("cmd/cls", function(payload, fromId, fromName)
     deleteLines()
     return

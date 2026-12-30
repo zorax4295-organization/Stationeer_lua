@@ -545,9 +545,10 @@ function ic.net.unregister(sujet) end
 ---@param target string
 ---@param sujet string
 ---@param payload number | string | boolean | table | nil
----@param response function
----@param timeout number --En seconde par defaut 10s max 120s
-function ic.net.request(target, sujet, payload, response , timeout) end
+---@param response function --Fonction appelée en cas de réponse
+---@param timeout? number --En seconde par defaut 10s max 120s
+---@param onError? function --Fonction appelée en cas d'échec
+function ic.net.request(target, sujet, payload, response , timeout, onError) end
 
 
 
