@@ -23,7 +23,12 @@ Valeur de retour : {
 }
 --]]
 --endregion
-
+--#region Envoyer l'info a user auth comme quoi le terminal est present et que il peut enregistrer ses cmd aupres du terminal et demande d'acrediter le super user
+--[[
+sujet : "system/init_register"
+Valeur a envoyer : superUserName
+]]
+--#endregion
 
 --region Enregistrer une nouvelle commande sur le terminal maître
 --[[
@@ -84,6 +89,7 @@ Valeur a envoyer : {
 }
 --]]
 --endregion
+--#endregion
 
 
 
@@ -100,7 +106,7 @@ local system = require("system")
 ----------------------------
 
 local userAuthorizationProgramName = "IC Housing User Authorisation"
-local superUserName = ""
+local superUserName = "zorax4295"
 local debugMode = false
 local init
 --Liste toute les commande existante. Les commande déjà renseigner son uniquement les commande local qui son definit et executer au sein même du program maitre
@@ -433,6 +439,8 @@ local etapesInit = {
             --#endregion
         end,
     },
+    {
+    },
 }
 
 
@@ -492,3 +500,17 @@ printAllScreen({
     system.utils.color("Green", "init_terminal"),
     "[" .. system.utils.color("Green", "INFO") .. "] Le terminal sera opérationnel une fois l'initialisation terminée."
 })
+
+--S'assure le super user est un string valide
+if type(superUserName) ~= "string" or
+    superUserName == "" or
+    not string.match(superUserName, "%S") or -- Vérifier qu'il contient au moins un caractère non blanc
+    string.match(superUserName, "^%s") or -- Vérifier qu'il ne commence ni ne termine par un espace
+    string.match(superUserName, "%s$")
+then
+    print(system.log.time() .. "h " .. system.log.level("fatal") .. " : Le super user n'est pas correctement définit")
+    printAllScreen({ system.log.level("fatal") .. " Le super user n'est pas correctement définit" })
+    error("Le super user n'est pas correctement définit")
+else
+    ic.net.send(userAuthorizationProgramName, "system/init_register", superUserName) --Permet d'enregistrer le super user aupres du terminal
+end
