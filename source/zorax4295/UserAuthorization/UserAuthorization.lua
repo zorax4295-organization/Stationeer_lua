@@ -453,9 +453,7 @@ ic.net.register("system/register_superUser", function(superUserName, fromId, fro
         return
     end
 
-    init()
-
-    return saveUserPerm(superUserName, 4)
+    return saveUserPerm(superUserName, #accessLevelList)
 end)
 
 local function initDemanded(fromId, fromName, payload)
