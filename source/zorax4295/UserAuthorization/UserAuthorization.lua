@@ -177,6 +177,68 @@ local function loadUserPerm(userName)
         userPerm = data.userPerm,
     }
 end
+local function init()
+    --#region enregistre la cmd register aupres du terminal
+    ic.net.request(terminalProgramName, "cmd/register", {
+        name = "auth_register",           -- Nom de la commande
+        description = "Enregistre un joueur avec une acréditation",    -- Description de la commande
+        level = 4,         -- Niveau nécessaire pour exécuter la commande
+                                -- Valeur comprise entre 1 et le nombre d'accréditations
+                                -- dans la table accessLevelList
+
+        housingName = userAuthorizationProgramName,    -- Nom du programme/housing distant à contacter
+        sujet = "AUTH/REGISTER",          -- Sujet réseau à appeler chez le programme distant
+
+        arguments = {                                                       -- dans l'ordre de saisie
+            { name = "userName", type = "string", require = true },         -- Liste des arguments de la commande, dans l'ordre de saisie
+            { name = "userLevel", type = "number", require = true },        -- Chaque élément contient :
+        },                                                                  -- {
+    },                                                                      --     name = string,       -- Nom de l'argument
+                                                                            --     type = string,       -- Type attendu : string, number ou boolean
+                                                                            --     require = boolean,   -- Indique si l'argument est obligatoire
+                                                                            -- }
+        function(ok, payload, err, fromId, fromName)
+
+            if not ok then
+                print(system.log.time() .. "h " .. system.log.level("warn") .. " : Erreur réseau cmd/register : " .. tostring(err))
+                return
+            end
+            print(system.log.time() .. "h " .. system.log.level("debug") .. " : payload.raison : " .. tostring(payload.raison))
+            --#region Gere les type de payload
+            if type(payload) ~= "table" then
+                print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
+                    system.utils.color("Green", "payload") ..
+                    " n'est pas une table dans le retour du message réseau " ..
+                    system.utils.color("Yellow", "cmd/register")
+                )
+                return
+            elseif type(payload.isSuccess) ~= "boolean" then
+                print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
+                    system.utils.color("Green", "payload.isSuccess") ..
+                    " n'est pas un boolean dans le message réseau " ..
+                    system.utils.color("Yellow", "cmd/register")
+                )
+                return
+            elseif type(payload.raison) ~= "string" then
+                print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
+                    system.utils.color("Green", "payload.raison") ..
+                    " n'est pas un string dans le message réseau " ..
+                    system.utils.color("Yellow", "cmd/register")
+                )
+                return
+            end
+            --#endregion
+
+            if payload.isSuccess then
+                print(system.log.time() .. "h " .. system.log.level("info") .. " : Enregistrement de la commande reussis")
+            else
+                print(system.log.time() .. "h " .. system.log.level("warn") .. " : Echec de l'enregistrement de la commande. Raison : " .. system.utils.color("Yellow", payload.raison))
+            end
+        end,
+        10
+    )
+    --#endregion
+end
 
 
 -----------------------------------------------------
@@ -385,79 +447,17 @@ end)
 -- Envoie des definition des command au terminal
 ----------------------------
 
-local function init()
-    --#region enregistre la cmd register aupres du terminal
-    ic.net.request(terminalProgramName, "cmd/register", {
-        name = "auth_register",           -- Nom de la commande
-        description = "Enregistre un joueur avec une acréditation",    -- Description de la commande
-        level = 4,         -- Niveau nécessaire pour exécuter la commande
-                                -- Valeur comprise entre 1 et le nombre d'accréditations
-                                -- dans la table accessLevelList
 
-        housingName = userAuthorizationProgramName,    -- Nom du programme/housing distant à contacter
-        sujet = "AUTH/REGISTER",          -- Sujet réseau à appeler chez le programme distant
-
-        arguments = {                                                       -- dans l'ordre de saisie
-            { name = "userName", type = "string", require = true },         -- Liste des arguments de la commande, dans l'ordre de saisie
-            { name = "userLevel", type = "number", require = true },        -- Chaque élément contient :
-        },                                                                  -- {
-    },                                                                      --     name = string,       -- Nom de l'argument
-                                                                            --     type = string,       -- Type attendu : string, number ou boolean
-                                                                            --     require = boolean,   -- Indique si l'argument est obligatoire
-                                                                            -- }
-        function(ok, payload, err, fromId, fromName)
-
-            if not ok then
-                print(system.log.time() .. "h " .. system.log.level("warn") .. " : Erreur réseau cmd/register : " .. tostring(err))
-                return
-            end
-            print(system.log.time() .. "h " .. system.log.level("debug") .. " : payload.raison : " .. tostring(payload.raison))
-            --#region Gere les type de payload
-            if type(payload) ~= "table" then
-                print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
-                    system.utils.color("Green", "payload") ..
-                    " n'est pas une table dans le retour du message réseau " ..
-                    system.utils.color("Yellow", "cmd/register")
-                )
-                return
-            elseif type(payload.isSuccess) ~= "boolean" then
-                print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
-                    system.utils.color("Green", "payload.isSuccess") ..
-                    " n'est pas un boolean dans le message réseau " ..
-                    system.utils.color("Yellow", "cmd/register")
-                )
-                return
-            elseif type(payload.raison) ~= "string" then
-                print(system.log.time() .. "h " .. system.log.level("warn") .. " : " ..
-                    system.utils.color("Green", "payload.raison") ..
-                    " n'est pas un string dans le message réseau " ..
-                    system.utils.color("Yellow", "cmd/register")
-                )
-                return
-            end
-            --#endregion
-
-            if payload.isSuccess then
-                print(system.log.time() .. "h " .. system.log.level("info") .. " : Enregistrement de la commande reussis")
-            else
-                print(system.log.time() .. "h " .. system.log.level("warn") .. " : Echec de l'enregistrement de la commande. Raison : " .. system.utils.color("Yellow", payload.raison))
-            end
-        end,
-        10
-    )
-    --#endregion
-end
-
-local function register_superUser(fromId, fromName, superUserName)
+ic.net.register("system/register_superUser", function(superUserName, fromId, fromName)
     if fromName ~= terminalProgramName then
         return
     end
 
     init()
 
-    saveUserPerm(superUserName, 4)
-end
-ic.net.listen("system/register_superUser", register_superUser)
+    return saveUserPerm(superUserName, 4)
+end)
+
 local function initDemanded(fromId, fromName, payload)
     init()
 end
