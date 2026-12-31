@@ -410,7 +410,7 @@ end)
 
 --La liste des étapes, exécutées dans l'ordre
 local etapesInit = {
-    {
+    { --Chargement des accréditations
         name = system.log.level("info") .. " Chargement des accréditations",
         action = function(termine)
             --#region demande d'obtention de la liste des acreditation existante
@@ -447,7 +447,7 @@ local etapesInit = {
             --#endregion
         end,
     },
-    {
+    { --Initialisation program user auth
         name = system.log.level("info") .. " Initialisation program user auth",
         action = function (termine)
             ic.net.send(userAuthorizationProgramName, "system/init_userAuthorization", nil)
@@ -514,7 +514,7 @@ printAllScreen({
     "[" .. system.utils.color("Green", "INFO") .. "] Le terminal sera opérationnel une fois l'initialisation terminée."
 })
 
---S'assure le super user est un string valide
+--#region S'assure que le super user est un string valide et l'envoie a user auth
 if type(superUserName) ~= "string" or
     superUserName == "" or
     not string.match(superUserName, "%S") or -- Vérifier qu'il contient au moins un caractère non blanc
@@ -527,3 +527,4 @@ then
 else
     ic.net.send(userAuthorizationProgramName, "system/register_superUser", superUserName) --Permet d'enregistrer le super user aupres de user authorization
 end
+--#endregion
