@@ -98,7 +98,29 @@ Valeur a envoyer : {
 --]]
 --endregion
 --#endregion
+--region--------------------------PROCEDURE DE DEMARRAGE---------------------------------
+--[[
+===============================================================================
+                         PROCEDURE DE DEMARRAGE
+===============================================================================
 
+1. Démarrer le programme User Authorization.
+
+2. Démarrer le programme Terminal.
+
+3. Vérifier que le pseudo du superutilisateur est correctement renseigné
+   dans la variable superUserName du terminal.
+
+4. Depuis un écran connecté au terminal, exécuter la commande :
+      init_terminal
+
+5. Attendre la confirmation de fin d'initialisation.
+
+Le terminal est maintenant opérationnel.
+
+===============================================================================
+]]
+--#endregion
 
 
 ----------------------------
