@@ -448,7 +448,7 @@ local function init()
     --#endregion
 end
 
-local function init_register(fromId, fromName, superUserName)
+local function register_superUser(fromId, fromName, superUserName)
     if fromName ~= terminalProgramName then
         return
     end
@@ -457,7 +457,7 @@ local function init_register(fromId, fromName, superUserName)
 
     saveUserPerm(superUserName, 4)
 end
-ic.net.listen("system/init_register", init_register)
+ic.net.listen("system/register_superUser", register_superUser)
 local function initDemanded(fromId, fromName, payload)
     init()
 end
