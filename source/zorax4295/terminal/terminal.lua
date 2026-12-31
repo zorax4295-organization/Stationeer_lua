@@ -567,10 +567,13 @@ else
 
             if type(isSuccess) ~="boolean" then
                 print(system.log.time() .. "h " .. system.log.level("fatal") .. " : isSuccess dans le retour du message réseau system/register_superUser n'est pas un boolean")
+                printAllScreen({ system.log.level("fatal") .. " isSuccess dans le retour du message réseau system/register_superUser n'est pas un boolean" })
                 error("isSuccess dans le retour du message réseau system/register_superUser n'est pas un boolean")
             end
             if type(raison) ~= "string" then
-                print(system.log.time() .. "h " .. system.log.level("fatal") .. " : raison dans le retour du message réseau system/register_superUser n'est pas un string")
+                print(system.log.time() .. "h " .. system.log.level("warn") .. " : raison dans le retour du message réseau system/register_superUser n'est pas un string")
+                printAllScreen({ system.log.level("warn") .. " raison dans le retour du message réseau system/register_superUser n'est pas un string" })
+                raison = ""
             end
 
             if isSuccess then
