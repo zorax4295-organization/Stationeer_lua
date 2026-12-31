@@ -3,7 +3,6 @@
 --Commande help
 --Commande pour supprimer une commande existante
 --Permsistance des commande
---Ajouter un system de superutilisateur via le init du terminal on nous demande d'enregistrer le pseudo du superUtilisateur avec confirmation
 
 
 --region-------------Format des données a envoyer dans les fonction réseau---------------
