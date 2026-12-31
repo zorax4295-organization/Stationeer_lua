@@ -531,8 +531,10 @@ init = function()
 end
 printAllScreen({
     "[" .. system.utils.color("Green", "INFO") .. "] Le terminal est en attente d'initialisation.",
-    "Pour initialiser le terminal, assurez-vous que le programme " .. system.utils.color("Yellow", "User Authorization") .. " est en service, puis exécutez la commande :",
-    system.utils.color("Green", "init_terminal"),
+
+    "Pour initialiser le terminal, assurez-vous que le programme " .. system.utils.color("Yellow", "User Authorization")
+    .. " est en service, puis exécutez la commande : " .. system.utils.color("Yellow", "init_terminal"),
+
     "[" .. system.utils.color("Green", "INFO") .. "] Le terminal sera opérationnel une fois l'initialisation terminée."
 })
 
@@ -547,6 +549,33 @@ then
     printAllScreen({ system.log.level("fatal") .. " Le super user n'est pas correctement définit" })
     error("Le super user n'est pas correctement définit")
 else
-    ic.net.send(userAuthorizationProgramName, "system/register_superUser", superUserName) --Permet d'enregistrer le super user aupres de user authorization
+    --Permet d'enregistrer le super user au level 4 aupres de user authorization
+    ic.net.request(userAuthorizationProgramName, "system/register_superUser", superUserName,
+        function(ok, payload, err, fromId, fromName)
+            local isSuccess = payload.isSuccess
+            local raison = payload.raison
+
+            if type(isSuccess) ~="boolean" then
+                print(system.log.time() .. "h " .. system.log.level("fatal") .. " : isSuccess dans le retour du message réseau system/register_superUser n'est pas un boolean")
+                error("isSuccess dans le retour du message réseau system/register_superUser n'est pas un boolean")
+            end
+            if type(raison) ~= "string" then
+                print(system.log.time() .. "h " .. system.log.level("fatal") .. " : raison dans le retour du message réseau system/register_superUser n'est pas un string")
+            end
+
+            if isSuccess then
+                print(system.log.time() .. "h " .. system.log.level("info") .. " : Enregistrement du super utilisateur reussis")
+                printAllScreen({
+                    system.log.level("info") .. " Enregistrement du super utilisateur reussis",
+                    system.log.level("info") .. " Bienvenue " .. system.utils.color("Yellow", superUserName) .. " Vous avez été automatiquement acréditer au niveau maximal",
+                })
+            else
+                print(system.log.time() .. "h " .. system.log.level("fatal") .. " : Echec de l'enregistrement du super utilisateur. Raison : " .. raison)
+                printAllScreen({ system.log.level("fatal") .. " Echec de l'enregistrement du super utilisateur. Raison : " .. raison })
+                error("Echec de l'enregistrement du super utilisateur. Raison : " .. raison)
+            end
+        end,
+        10
+    )
 end
 --#endregion
