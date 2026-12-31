@@ -552,6 +552,16 @@ else
     --Permet d'enregistrer le super user au level 4 aupres de user authorization
     ic.net.request(userAuthorizationProgramName, "system/register_superUser", superUserName,
         function(ok, payload, err, fromId, fromName)
+            if not ok then
+                print(system.log.time() .. "h " .. system.log.level("fatal") .. " : Erreur dans le message réseau system/register_superUser")
+                printAllScreen({ system.log.level("fatal") .. " : Erreur dans le message réseau system/register_superUser" })
+                error("Erreur dans le message réseau system/register_superUser")
+            end
+            if type(payload) ~= "table" then
+                print(system.log.time() .. "h " .. system.log.level("fatal") .. " : payload dans le retour du message réseau system/register_superUser n'est pas une table")
+                printAllScreen({ system.log.level("fatal") .. "payload dans le retour du message réseau system/register_superUser n'est pas une table" })
+                error("payload dans le retour du message réseau system/register_superUser n'est pas une table")
+            end
             local isSuccess = payload.isSuccess
             local raison = payload.raison
 
